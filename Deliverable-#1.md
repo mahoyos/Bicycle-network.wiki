@@ -24,9 +24,33 @@
 
 # 2. Non-Functional Requirements
 
+| ID | Title | Description |
+|----|-------|-------------|
+| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using secure hashing algorithms (Argon2, bcrypt or PBKDF2) with a unique salt per user. All communications must use HTTPS with TLS 1.2 or higher. Authentication endpoints must limit login attempts to 10 per minute per IP address. |
+| NFR-02 | Input validation and sanitization | All services must validate and sanitize input data to prevent SQL injection and other attacks. Invalid or incomplete requests must be rejected before reaching the business logic layer. |
+| NFR-03 | Standard error handling | All services must return standard HTTP codes (200, 201, 400, 401, 403, 404, 500) with descriptive error messages in JSON format for all failure cases. No internal stack traces or system details may be exposed to the client. |
+| NFR-04 | Performance and response time | Login, token validation and geolocation queries must respond in 200ms or less at the 95th percentile. General listing and CRUD operations must respond in 500ms or less under normal conditions. |
+| NFR-05 | Availability | All microservices must maintain a minimum monthly availability of 99.9% and support at least 500 concurrent authentication requests per second under normal operating conditions. |
+| NFR-06 | Scalability and concurrent access | The system must support between 500 and 2000 active bicycles reporting location simultaneously, and multiple concurrent users performing operations without data corruption or service degradation. |
+| NFR-07 | Data persistence and integrity | All microservices must store data in persistent databases that guarantee durability and recovery in case of failure. Each service must prevent duplicate or conflicting records within its domain. |
+| NFR-08 | Service independence and deployability | Each microservice must be independently deployable and scalable without affecting the availability or behavior of other services in the system. |
+| NFR-09 | Pagination and eventual consistency | All listing endpoints must support pagination with a default page size of 10 records. Geolocation updates may apply eventual consistency, as small delays in map refresh are acceptable. |
+| NFR-10 | Observability and test coverage | Each microservice must maintain a minimum automated test coverage of 80%. Security events (login, failed attempts, token generation) must be logged and retained for a minimum of 90 days. All services must support API versioning for backward compatibility. |
 
 # 3. Quality of Service (QoS) Targets (Associated to Non-functional Requirements)
 
+| ID | Title | QoS Attribute | Description |
+|----|-------|---------------|-------------|
+| QoS-01 | Security Enforcement (NFR-01) | Security | To fulfill NFR-01, all services must enforce JWT token validation on every request, apply bcrypt/Argon2 password hashing, use HTTPS/TLS 1.2+, and block IPs exceeding 10 failed login attempts per minute. |
+| QoS-02 | Input Protection (NFR-02) | Security / Reliability | To fulfill NFR-02, all input data must be validated and sanitized before reaching business logic. Any request containing malicious patterns must be rejected with a 400 response before database interaction. |
+| QoS-03 | Error Predictability (NFR-03) | Reliability | To fulfill NFR-03, all services must return consistent HTTP status codes and structured JSON error bodies. No service may expose internal stack traces, database errors, or system details to the client. |
+| QoS-04 | Response Time Targets (NFR-04) | Performance | To fulfill NFR-04, authentication and geolocation endpoints must achieve p95 ≤ 200ms. CRUD and listing operations must achieve p95 ≤ 500ms under normal load conditions. |
+| QoS-05 | Availability Targets (NFR-05) | Availability | To fulfill NFR-05, all microservices must maintain ≥ 99.9% monthly uptime and sustain at least 500 concurrent authentication requests per second without degradation. |
+| QoS-06 | Scalability Thresholds (NFR-06) | Scalability | To fulfill NFR-06, the system must handle between 500 and 2000 active bicycles reporting location simultaneously, and scale horizontally when concurrent user load increases significantly. |
+| QoS-07 | Data Durability (NFR-07) | Reliability | To fulfill NFR-07, all microservices must persist data in durable databases with recovery guarantees. Each service must enforce uniqueness constraints to prevent duplicate or conflicting records. |
+| QoS-08 | Deployment Independence (NFR-08) | Maintainability | To fulfill NFR-08, each microservice must be independently deployable via CI/CD pipelines. Deploying or restarting one service must not affect the availability or behavior of any other service. |
+| QoS-09 | Pagination and Consistency (NFR-09) | Performance / Usability | To fulfill NFR-09, all listing endpoints must return paginated responses (default: 10 records per page). Geolocation updates may use eventual consistency, tolerating small delays in map refresh to optimize throughput. |
+| QoS-10 | Observability and Quality Gates (NFR-10) | Maintainability | To fulfill NFR-10, each microservice must maintain ≥ 80% automated test coverage. Security events must be logged and retained for ≥ 90 days. All APIs must support versioning to guarantee backward compatibility. |
 
 # 4. Context Diagram Explanation
 
