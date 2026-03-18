@@ -116,7 +116,7 @@ External Maps Service is the external geolocation provider consumed by the syste
 
 * Map tiles
 
-**Outbound (from System):**
+**Outbound (from System):** 
 
 # 5. Sequence Diagram
 
