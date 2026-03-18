@@ -118,13 +118,16 @@ External Maps Service is the external geolocation provider consumed by the syste
 
 **Outbound (from System):** 
 
+* Tile requests (coordinates and zoom level)
+
 # 5. Sequence Diagram
 
 ## 5.1 Bicycles
 
-## 5.2 Events Diagram
+![byce](https://github.com/user-attachments/assets/6558fba1-e8a1-4e8c-8fd7-66bc71882ac9)
 
-* Tile requests (coordinates and zoom level)
+
+## 5.2 Events Diagram
 
 ![hP1FQyCm3CNl_XIYzz9x8QCBoSfWWsxzSzTi3GofdSbsIndxxajKTtIqos7q54VwyPxUcuM87DEsKQYZPrW7OjLs8wjjYox2w7xn27ECjCV3232Sth-XUaVTvzbgze5uPpK9A-FbSQ0CHdp3G2UwAeMfIgMA0ZQMzaS-G56e_WuOtvtSfZ2lLp0XsQiyxFVd3bDuyBn7Di3qaIX4TRxjwQgSmaiYFa1MgaeONwZ87pJsGk3y](https://github.com/user-attachments/assets/96b68c74-2f06-456c-8f08-5ecf67a2f9c8)
 
