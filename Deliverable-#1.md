@@ -21,6 +21,21 @@
 | FR-07 | Delete bicycle without active rental | The system must allow deleting a bicycle as long as it has no active rental. A confirmation must be requested before proceeding, and deletion must be blocked if the bicycle is currently rented. |
 | FR-08 | Protect operations with JWT authentication | All CRUD operations must require authentication. Requests without a valid JWT token must be rejected. |
 
+## 1.2 Events CRUD
+
+| FR ID        | Title                         | Description |
+|-----------|------------------------------|--------|
+| FR-09  | Event Registration           | The system shall allow administrators to create events such as cycling tours, routes, or competitions by registering information, including name, description, date, time, starting point, and ending point. |
+| FR-10  | Event Consultation           | The system shall allow users to view the list of events scheduled for the year, displaying basic information such as date, event type, and location. |
+| FR-11  | Event Editing                | The system shall allow administrators to modify the information of existing events, including date, route, and description. |
+| FR-12  | Event Deletion               | The system shall allow administrators to delete events that have been created in the system. |
+| FR-12  | Event Registration by Users  | The system shall allow users to register for available events if the user is authenticated. |
+| FR-13  | Registration Cancellation   | The system shall allow users to cancel their event registration before the deadline established by the organization. |
+| FR-14  | Event Detail View            | The system shall allow users to view detailed information about each event, including a full description, route information, registered participants, and recommendations. |
+| FR-15  | Participation History        | The system shall allow users to view their participation history, including events they have attended. |
+
+---
+
 
 # 2. Non-Functional Requirements
 
@@ -103,9 +118,13 @@ External Maps Service is the external geolocation provider consumed by the syste
 
 **Outbound (from System):**
 
+# 5. Sequence Diagram
+
+## 5.1 Bicycles
+
+## 5.2 Events
+
 * Tile requests (coordinates and zoom level)
-
-
-
+![hP1FQyCm3CNl_XIYzz9x8QCBoSfWWsxzSzTi3GofdSbsIndxxajKTtIqos7q54VwyPxUcuM87DEsKQYZPrW7OjLs8wjjYox2w7xn27ECjCV3232Sth-XUaVTvzbgze5uPpK9A-FbSQ0CHdp3G2UwAeMfIgMA0ZQMzaS-G56e_WuOtvtSfZ2lLp0XsQiyxFVd3bDuyBn7Di3qaIX4TRxjwQgSmaiYFa1MgaeONwZ87pJsGk3y](https://github.com/user-attachments/assets/96b68c74-2f06-456c-8f08-5ecf67a2f9c8)
 
 
