@@ -63,6 +63,14 @@
 
 ---
 
+## 1.5 Geolocation Service
+
+| FR ID  | Title                          | Description |
+|--------|--------------------------------|-------------|
+| FR-32 | Register bike location         | The system must allow registering or updating the geographical position of a bike using GPS coordinates (latitude and longitude), including a timestamp and the bike ID. |
+| FR-33 | Get current bike location      | The system must allow retrieving the latest known location of a specific bike using its identifier. |
+| FR-34 | Get active bikes locations     | The system must allow retrieving the locations of all active bikes |
+
 # 2. Non-Functional Requirements
 
 | ID | Title | Description |
