@@ -44,7 +44,6 @@
 | FR-20 | JWT token management         | The system must issue an Access Token (15–60 min) and a Refresh Token (7 days) after successful authentication, supporting token renewal and revocation. |
 | FR-21 | Account lockout              | The system must block an account for 15 minutes after 5 consecutive failed login attempts, notifying the user. |
 | FR-22 | Google OAuth login           | The system must allow users to authenticate via Google OAuth 2.0, automatically creating an account if the email does not exist. |
-| FR-23 | Publish registration event   | The system must publish a `user.registered` event to RabbitMQ upon successful user registration. |
  
 ---
  
@@ -52,14 +51,14 @@
  
 | FR ID  | Title                        | Description |
 |--------|------------------------------|-------------|
-| FR-24 | Create rental                | The system must allow creating a new rental associating a user with an available bicycle, recording the start date and time. |
-| FR-25 | Finalize rental              | The system must allow finalizing an active rental, recording the end date and time. |
-| FR-26 | Manage rental status         | The system must manage rental status: active, finalized, or cancelled. |
-| FR-27 | Validate bicycle availability | The system must validate bicycle availability via asynchronous communication through RabbitMQ before confirming a rental. |
-| FR-28 | Validate active rental       | The system must verify that a user has no active rental before allowing a new one to be created. |
-| FR-29 | Calculate rental duration    | The system must calculate rental duration based on the difference between start and end date and time. |
-| FR-30 | Query active rental          | The system must allow querying whether a user has an active rental and return the associated information. |
-| FR-31 | Publish return event         | The system must publish a `bicicleta_devuelta` event to RabbitMQ upon finalizing a rental, so the Bicycle Management service updates the bicycle status to available. |
+| FR-23 | Create rental                | The system must allow creating a new rental associating a user with an available bicycle, recording the start date and time. |
+| FR-24 | Finalize rental              | The system must allow finalizing an active rental, recording the end date and time. |
+| FR-25 | Manage rental status         | The system must manage rental status: active, finalized, or cancelled. |
+| FR-26 | Validate bicycle availability | The system must validate bicycle availability via asynchronous communication through RabbitMQ before confirming a rental. |
+| FR-27 | Validate active rental       | The system must verify that a user has no active rental before allowing a new one to be created. |
+| FR-28 | Calculate rental duration    | The system must calculate rental duration based on the difference between start and end date and time. |
+| FR-29 | Query active rental          | The system must allow querying whether a user has an active rental and return the associated information. |
+| FR-30 | Publish return event         | The system must publish a `bicicleta_devuelta` event to RabbitMQ upon finalizing a rental, so the Bicycle Management service updates the bicycle status to available. |
 
 ---
 
@@ -67,9 +66,9 @@
 
 | FR ID  | Title                          | Description |
 |--------|--------------------------------|-------------|
-| FR-32 | Register bike location         | The system must allow registering or updating the geographical position of a bike using GPS coordinates (latitude and longitude), including a timestamp and the bike ID. |
-| FR-33 | Get current bike location      | The system must allow retrieving the latest known location of a specific bike using its identifier. |
-| FR-34 | Get active bikes locations     | The system must allow retrieving the locations of all active bikes |
+| FR-31 | Register bike location         | The system must allow registering or updating the geographical position of a bike using GPS coordinates (latitude and longitude), including a timestamp and the bike ID. |
+| FR-32 | Get current bike location      | The system must allow retrieving the latest known location of a specific bike using its identifier. |
+| FR-33 | Get active bikes locations     | The system must allow retrieving the locations of all active bikes |
 
 # 2. Non-Functional Requirements
 
@@ -169,7 +168,7 @@ External Maps Service is the external geolocation provider consumed by the syste
 
 ### 5.3.1 User registration
  
-> Covers: FR-17, FR-23
+> Covers: FR-17
 
 ![Auth - Registro de usuario](https://github.com/user-attachments/assets/be6426b1-8823-4654-99e5-fa65160f61d7)
 
@@ -193,7 +192,7 @@ The client visits `/auth/google/login` and is redirected to Google's consent scr
  
 ### 5.4.1 Create rental
  
-> Covers: FR-24, FR-27, FR-28
+> Covers: FR-23, FR-26, FR-27
 
 ![Alquiler — Crear alquiler](https://github.com/user-attachments/assets/f8158f18-f5f2-4d32-a724-98cd8bd756e5)
 
@@ -204,7 +203,7 @@ The client sends a rental request with the bicycle ID. The Rental Service valida
  
 ### 5.4.2 Finalize rental
  
-> Covers: FR-25, FR-26, FR-29, FR-31
+> Covers: FR-24, FR-25, FR-28, FR-30
 
 ![Alquiler — Finalizar alquiler](https://github.com/user-attachments/assets/b97e31d0-26c3-493c-a1e6-c94c7abee871)
 
@@ -215,7 +214,7 @@ The client sends a finalize request. The Rental Service validates the JWT and ch
  
 ### 5.4.3 Query active rental
  
-> Covers: FR-30
+> Covers: FR-29
 
 ![alquiler_consultar](https://github.com/user-attachments/assets/a5ecce72-32af-43f3-94c3-2bdbaf96aa1d)
 
@@ -226,7 +225,7 @@ The client sends a query request. The Rental Service validates the JWT and extra
  
 ## 5.5 Geolocation Service
 
-> Covers: FR-32, FR-33, FR-34
+> Covers: FR-31, FR-32, FR-33
 
 <img width="1068" height="680" alt="image" src="https://github.com/user-attachments/assets/24fb545c-2584-4600-b399-304e78de6f1d" />
 
