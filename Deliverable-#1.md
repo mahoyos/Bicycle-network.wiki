@@ -34,8 +34,34 @@
 | FR-14  | Event Detail View            | The system shall allow users to view detailed information about each event, including a full description, route information, registered participants, and recommendations. |
 | FR-15  | Participation History        | The system shall allow users to view their participation history, including events they have attended. |
 
+## 1.3 Auth Service
+ 
+| FR ID  | Title                        | Description |
+|--------|------------------------------|-------------|
+| FR-16 | User registration            | The system must allow a user to register by providing at least an email address and password, validating that the email is not already registered. |
+| FR-17 | Login                        | The system must allow a user to authenticate using email and password, rejecting access on invalid credentials. |
+| FR-18 | Password recovery            | The system must allow the user to request password recovery via email, sending a unique temporary token valid for 1 hour. |
+| FR-19 | JWT token management         | The system must issue an Access Token (15–60 min) and a Refresh Token (7 days) after successful authentication, supporting token renewal and revocation. |
+| FR-20 | Account lockout              | The system must block an account for 15 minutes after 5 consecutive failed login attempts, notifying the user. |
+| FR-21 | Google OAuth login           | The system must allow users to authenticate via Google OAuth 2.0, automatically creating an account if the email does not exist. |
+| FR-22 | Publish registration event   | The system must publish a `user.registered` event to RabbitMQ upon successful user registration. |
+ 
 ---
+ 
+## 1.4 Rental Service
+ 
+| FR ID  | Title                        | Description |
+|--------|------------------------------|-------------|
+| FR-23 | Create rental                | The system must allow creating a new rental associating a user with an available bicycle, recording the start date and time. |
+| FR-24 | Finalize rental              | The system must allow finalizing an active rental, recording the end date and time. |
+| FR-25 | Manage rental status         | The system must manage rental status: active, finalized, or cancelled. |
+| FR-26 | Validate bicycle availability | The system must validate bicycle availability via asynchronous communication through RabbitMQ before confirming a rental. |
+| FR-27 | Validate active rental       | The system must verify that a user has no active rental before allowing a new one to be created. |
+| FR-28 | Calculate rental duration    | The system must calculate rental duration based on the difference between start and end date and time. |
+| FR-29 | Query active rental          | The system must allow querying whether a user has an active rental and return the associated information. |
+| FR-30 | Publish return event         | The system must publish a `bicicleta_devuelta` event to RabbitMQ upon finalizing a rental, so the Bicycle Management service updates the bicycle status to available. |
 
+---
 
 # 2. Non-Functional Requirements
 
@@ -132,3 +158,59 @@ External Maps Service is the external geolocation provider consumed by the syste
 ![hP1FQyCm3CNl_XIYzz9x8QCBoSfWWsxzSzTi3GofdSbsIndxxajKTtIqos7q54VwyPxUcuM87DEsKQYZPrW7OjLs8wjjYox2w7xn27ECjCV3232Sth-XUaVTvzbgze5uPpK9A-FbSQ0CHdp3G2UwAeMfIgMA0ZQMzaS-G56e_WuOtvtSfZ2lLp0XsQiyxFVd3bDuyBn7Di3qaIX4TRxjwQgSmaiYFa1MgaeONwZ87pJsGk3y](https://github.com/user-attachments/assets/96b68c74-2f06-456c-8f08-5ecf67a2f9c8)
 
 ## 5.3
+
+### 5.3.1 User registration
+ 
+> Covers: FR-16, FR-22
+
+![Auth - Registro de usuario](https://github.com/user-attachments/assets/e347ee92-b11a-470f-83eb-e5ca6d4c3e5f)
+
+**Flow description:**
+The client sends the registration request. The Auth Service validates the email format and checks for duplicates in PostgreSQL. If the email is new, it hashes the password with bcrypt and inserts the user. Upon success, it publishes a `user.registered` event to RabbitMQ asynchronously and returns `201` with the created user data.
+ 
+---
+ 
+### 5.3.2 Login with email and password
+ 
+> Covers: FR-17, FR-19, FR-20
+
+![Auth — Login con Google OAuth](https://github.com/user-attachments/assets/92414bbc-8e6a-492e-aa2a-37b26a1a4b5b)
+
+**Flow description:**
+The client visits `/auth/google/login` and is redirected to Google's consent screen. After the user approves, Google sends an authorization code to the callback endpoint. The Auth Service exchanges it for user info, checks whether the email exists in PostgreSQL (creating the account if not), generates tokens, and returns `200`.
+ 
+---
+ 
+## 5.4 Rental Service
+ 
+### 5.4.1 Create rental
+ 
+> Covers: FR-23, FR-26, FR-27
+
+![Alquiler — Crear alquiler](https://github.com/user-attachments/assets/43e62f40-f0d4-4631-b4d2-c382319c120c)
+
+**Flow description:**
+The client sends a rental request with the bicycle ID. The Rental Service validates the JWT, checks that the user has no active rental `[alt: 409]`, then publishes a availability check message to RabbitMQ. The Bicycle Service consumes the message and responds with the bicycle's availability status. If unavailable `[alt: 409]`, the request is rejected. Otherwise, the rental is created with status `active` and `201` is returned.
+ 
+---
+ 
+### 5.4.2 Finalize rental
+ 
+> Covers: FR-24, FR-25, FR-28, FR-30
+
+![Alquiler — Finalizar alquiler](https://github.com/user-attachments/assets/4183ff27-766c-428e-996f-5a3840cf7958)
+
+**Flow description:**
+The client sends a finalize request. The Rental Service validates the JWT and checks that the rental exists and is active `[alt: 404/409]`. It records the end time, calculates the duration, and publishes a `bicicleta_devuelta` event to RabbitMQ. The Bicycle Service consumes the event asynchronously and updates the bicycle status to available. The Rental Service returns `200` with the end time and duration.
+ 
+---
+ 
+### 5.4.3 Query active rental
+ 
+> Covers: FR-29
+
+![alquiler_consultar](https://github.com/user-attachments/assets/5a78f2d8-58d1-460c-a1f1-2349058ffa91)
+
+**Flow description:**
+The client sends a query request. The Rental Service validates the JWT and extracts the user ID. It queries PostgreSQL for an active rental associated with that user. If none exists `[alt: 404]`, it returns a not found response. Otherwise, it calculates the partial duration and returns `200` with the rental details.
+
