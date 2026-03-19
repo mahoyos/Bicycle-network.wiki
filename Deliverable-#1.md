@@ -226,5 +226,5 @@ The client sends a query request. The Rental Service validates the JWT and extra
  
 ## 5.5 Geolocation Service
 
-<img width="1588" height="958" alt="mermaid-diagram" src="https://github.com/user-attachments/assets/8381a148-bc9f-427f-996d-9d74c378fbaf" />
+<img width="1068" height="680" alt="image" src="https://github.com/user-attachments/assets/24fb545c-2584-4600-b399-304e78de6f1d" />
 
