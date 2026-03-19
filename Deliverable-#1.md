@@ -163,7 +163,7 @@ External Maps Service is the external geolocation provider consumed by the syste
  
 > Covers: FR-16, FR-22
 
-![Auth - Registro de usuario](https://github.com/user-attachments/assets/e347ee92-b11a-470f-83eb-e5ca6d4c3e5f)
+![Auth - Registro de usuario](https://github.com/user-attachments/assets/28a0e4d5-ddb8-4edc-8b71-aad57bbac6d9)
 
 **Flow description:**
 The client sends the registration request. The Auth Service validates the email format and checks for duplicates in PostgreSQL. If the email is new, it hashes the password with bcrypt and inserts the user. Upon success, it publishes a `user.registered` event to RabbitMQ asynchronously and returns `201` with the created user data.
@@ -174,7 +174,7 @@ The client sends the registration request. The Auth Service validates the email 
  
 > Covers: FR-17, FR-19, FR-20
 
-![Auth — Login con Google OAuth](https://github.com/user-attachments/assets/92414bbc-8e6a-492e-aa2a-37b26a1a4b5b)
+![Auth — Login con Google OAuth](https://github.com/user-attachments/assets/c8d4bb91-fe1a-460b-8a0a-a3df9fe82e3d)
 
 **Flow description:**
 The client visits `/auth/google/login` and is redirected to Google's consent screen. After the user approves, Google sends an authorization code to the callback endpoint. The Auth Service exchanges it for user info, checks whether the email exists in PostgreSQL (creating the account if not), generates tokens, and returns `200`.
@@ -187,7 +187,7 @@ The client visits `/auth/google/login` and is redirected to Google's consent scr
  
 > Covers: FR-23, FR-26, FR-27
 
-![Alquiler — Crear alquiler](https://github.com/user-attachments/assets/43e62f40-f0d4-4631-b4d2-c382319c120c)
+![Alquiler — Crear alquiler](https://github.com/user-attachments/assets/f8158f18-f5f2-4d32-a724-98cd8bd756e5)
 
 **Flow description:**
 The client sends a rental request with the bicycle ID. The Rental Service validates the JWT, checks that the user has no active rental `[alt: 409]`, then publishes a availability check message to RabbitMQ. The Bicycle Service consumes the message and responds with the bicycle's availability status. If unavailable `[alt: 409]`, the request is rejected. Otherwise, the rental is created with status `active` and `201` is returned.
@@ -198,7 +198,7 @@ The client sends a rental request with the bicycle ID. The Rental Service valida
  
 > Covers: FR-24, FR-25, FR-28, FR-30
 
-![Alquiler — Finalizar alquiler](https://github.com/user-attachments/assets/4183ff27-766c-428e-996f-5a3840cf7958)
+![Alquiler — Finalizar alquiler](https://github.com/user-attachments/assets/b97e31d0-26c3-493c-a1e6-c94c7abee871)
 
 **Flow description:**
 The client sends a finalize request. The Rental Service validates the JWT and checks that the rental exists and is active `[alt: 404/409]`. It records the end time, calculates the duration, and publishes a `bicicleta_devuelta` event to RabbitMQ. The Bicycle Service consumes the event asynchronously and updates the bicycle status to available. The Rental Service returns `200` with the end time and duration.
@@ -209,7 +209,7 @@ The client sends a finalize request. The Rental Service validates the JWT and ch
  
 > Covers: FR-29
 
-![alquiler_consultar](https://github.com/user-attachments/assets/5a78f2d8-58d1-460c-a1f1-2349058ffa91)
+![alquiler_consultar](https://github.com/user-attachments/assets/a5ecce72-32af-43f3-94c3-2bdbaf96aa1d)
 
 **Flow description:**
 The client sends a query request. The Rental Service validates the JWT and extracts the user ID. It queries PostgreSQL for an active rental associated with that user. If none exists `[alt: 404]`, it returns a not found response. Otherwise, it calculates the partial duration and returns `200` with the rental details.
