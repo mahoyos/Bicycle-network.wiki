@@ -171,7 +171,7 @@ External Maps Service is the external geolocation provider consumed by the syste
  
 > Covers: FR-17, FR-23
 
-![Auth - Registro de usuario](https://github.com/user-attachments/assets/28a0e4d5-ddb8-4edc-8b71-aad57bbac6d9)
+![Auth - Registro de usuario](https://github.com/user-attachments/assets/be6426b1-8823-4654-99e5-fa65160f61d7)
 
 **Flow description:**
 The client sends the registration request. The Auth Service validates the email format and checks for duplicates in PostgreSQL. If the email is new, it hashes the password with bcrypt and inserts the user. Upon success, it publishes a `user.registered` event to RabbitMQ asynchronously and returns `201` with the created user data.
