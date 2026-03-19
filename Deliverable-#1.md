@@ -222,3 +222,9 @@ The client sends a finalize request. The Rental Service validates the JWT and ch
 **Flow description:**
 The client sends a query request. The Rental Service validates the JWT and extracts the user ID. It queries PostgreSQL for an active rental associated with that user. If none exists `[alt: 404]`, it returns a not found response. Otherwise, it calculates the partial duration and returns `200` with the rental details.
 
+---
+ 
+## 5.5 Geolocation Service
+
+<img width="1588" height="958" alt="mermaid-diagram" src="https://github.com/user-attachments/assets/8381a148-bc9f-427f-996d-9d74c378fbaf" />
+
