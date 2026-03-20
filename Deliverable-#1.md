@@ -74,10 +74,10 @@
 
 | ID | Title | Description |
 |----|-------|-------------|
-| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using secure hashing algorithms (Argon2, bcrypt or PBKDF2) with a unique salt per user. All communications must use HTTPS with TLS 1.2 or higher. Authentication endpoints must limit login attempts to 10 per minute per IP address. |
+| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using secure hashing algorithms (Argon2, bcrypt or PBKDF2) with a unique salt per user. All communications must use HTTPS with TLS 1.2 or higher. Authentication endpoints must limit login attempts to 5 per minute per IP address. |
 | NFR-02 | Input validation and sanitization | All services must validate and sanitize input data to prevent SQL injection and other attacks. Invalid or incomplete requests must be rejected before reaching the business logic layer. |
 | NFR-03 | Standard error handling | All services must return standard HTTP codes (200, 201, 400, 401, 403, 404, 500) with descriptive error messages in JSON format for all failure cases. No internal stack traces or system details may be exposed to the client. |
-| NFR-04 | Performance and response time | Login, token validation and geolocation queries must respond in 200ms or less at the 95th percentile. General listing and CRUD operations must respond in 500ms or less under normal conditions. |
+| NFR-04 | Performance and response time | Login, token validation and geolocation queries must respond in 300ms or less at the 95th percentile. General listing and CRUD operations must respond in 500ms or less under normal conditions. |
 | NFR-05 | Availability | All microservices must maintain a minimum monthly availability of 99.9% and support at least 500 concurrent authentication requests per second under normal operating conditions. |
 | NFR-06 | Scalability and concurrent access | The system must support between 500 and 2000 active bicycles reporting location simultaneously, and multiple concurrent users performing operations without data corruption or service degradation. |
 | NFR-07 | Data persistence and integrity | All microservices must store data in persistent databases that guarantee durability and recovery in case of failure. Each service must prevent duplicate or conflicting records within its domain. |
