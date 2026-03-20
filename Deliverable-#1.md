@@ -157,10 +157,11 @@ External Maps Service is the external geolocation provider consumed by the syste
 
 ## 5.1 Bicycles
 
-![byce](https://github.com/user-attachments/assets/6558fba1-e8a1-4e8c-8fd7-66bc71882ac9)
+<img width="1005" height="2589" alt="tPPVRzf85CNV_Ickyh19TfEGPBMx4XAx2M2oj52eCKshggh6zeLECupfp1YAgdxt3iFOYLKdsFsZeBx4iUVEvSpl7Awva8e8bSoOGq8L2nXB5CvSFw8XdHEkOEzos8Khed19Ldj0PFf_lgX9Rn16A1OqH5FLfE4gP6WVEHyIJ13sF184LFMVcvBqnec88W6HQDkqc-jbVN6SHWCyd5AfKA" src="https://github.com/user-attachments/assets/23e8fdd1-6a0e-4cdb-8256-2e8004a026e5" />
 
 
-## 5.2 Events Diagram
+
+## 5.2 Events
 
 ![hP1FQyCm3CNl_XIYzz9x8QCBoSfWWsxzSzTi3GofdSbsIndxxajKTtIqos7q54VwyPxUcuM87DEsKQYZPrW7OjLs8wjjYox2w7xn27ECjCV3232Sth-XUaVTvzbgze5uPpK9A-FbSQ0CHdp3G2UwAeMfIgMA0ZQMzaS-G56e_WuOtvtSfZ2lLp0XsQiyxFVd3bDuyBn7Di3qaIX4TRxjwQgSmaiYFa1MgaeONwZ87pJsGk3y](https://github.com/user-attachments/assets/96b68c74-2f06-456c-8f08-5ecf67a2f9c8)
 
