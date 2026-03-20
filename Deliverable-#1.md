@@ -208,7 +208,7 @@ The client sends a rental request with the bicycle ID. The Rental Service valida
 ![Alquiler — Finalizar alquiler](https://github.com/user-attachments/assets/b97e31d0-26c3-493c-a1e6-c94c7abee871)
 
 **Flow description:**
-The client sends a finalize request. The Rental Service validates the JWT and checks that the rental exists and is active `[alt: 404/409]`. It records the end time, calculates the duration, and publishes a `bicicleta_devuelta` event to RabbitMQ. The Bicycle Service consumes the event asynchronously and updates the bicycle status to available. The Rental Service returns `200` with the end time and duration.
+The client sends a finalize request. The Rental Service validates the JWT and checks that the rental exists and is active `[alt: 404/409]`. It records the end time, calculates the duration, and publishes a `bicycle_returned` event to RabbitMQ. The Bicycle Service consumes the event asynchronously and updates the bicycle status to available. The Rental Service returns `200` with the end time and duration.
  
 ---
  
