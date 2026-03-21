@@ -241,6 +241,23 @@ The client sends a query request. The Rental Service validates the JWT and extra
 # 6. Architecture Decision Records
 
 ---
+## 6.0 Why Microservices?
+ 
+## Introduction: Decomposition into 5 Microservices
+ 
+The Bicycle Network System is decomposed into five independent microservices — Auth, Bicycles, Events, Rental, and Geolocation — following the principles of Domain-Driven Design (DDD) and the Single Responsibility Principle.
+ 
+Each microservice owns a well-defined bounded context, its own database, and communicates with others either through REST APIs or asynchronous messaging via RabbitMQ. This decomposition was driven by the following reasons:
+ 
+**Independent scalability:** Each domain has different load profiles. The Auth service handles bursts during peak login times, the Rental service handles concurrent rental operations, and the Geolocation service processes a continuous stream of IoT location updates. A monolithic architecture would require scaling the entire system to address the bottleneck of a single domain.
+ 
+**Fault isolation:** A failure in the Events service does not affect the ability of users to rent bicycles. A failure in the Geolocation service does not prevent authentication. Each service can fail, restart, or be redeployed independently without cascading failures.
+ 
+**Technology flexibility:** Different domains have different technical requirements. The Geolocation service benefits from async-first processing and geospatial indexing with MongoDB, while the Rental service benefits from Go's native concurrency for handling simultaneous rental operations. A monolith would force a single technology stack across all domains.
+ 
+**Team autonomy:** Each microservice can be owned, developed, and deployed by an independent team member without coordination overhead, reducing merge conflicts and enabling parallel development.
+ 
+**Clear domain boundaries:** The five domains — authentication, bicycle management, event management, rental lifecycle, and geolocation — are naturally independent with minimal overlap. This makes each service easy to understand, test, and evolve without affecting others.
 
 ## 6.1. Microservices technologies ADR's
 
@@ -483,7 +500,254 @@ Its simplicity, performance, and maturity make it a strong choice.
 
 ### 6.1.3. Auth Microservice
 
-### 6.1.4. Rental Microservice
+### ADR-01: Python + FastAPI as language and framework
+ 
+#### Architectural Decision
+ 
+It is decided to implement the Auth microservice using Python as the programming language and FastAPI as the framework for building the REST API, covering user registration, login, password recovery, JWT token management, account lockout, and Google OAuth 2.0 authentication.
+ 
+---
+ 
+#### Impacts and Implications
+ 
+FastAPI provides native request validation through Pydantic models, automatic type coercion, and clear error messages with no additional dependencies. Its async-first design handles I/O-bound workloads efficiently. Automatic OpenAPI documentation is generated out of the box, facilitating testing and integration with other services. Both Python and FastAPI are open source with no commercial licensing cost.
+ 
+---
+ 
+#### Problem & Constraints
+ 
+##### Problem
+ 
+The microservice must handle user registration, authentication, JWT token issuance and revocation, password recovery, account lockout after failed attempts, and Google OAuth 2.0 integration — a well-defined and stable set of operations suitable for a small team without sacrificing structure or security.
+ 
+##### Context
+ 
+Security-critical service within the Bicycle Network System. It is the entry point for all users and the most sensitive service in the system. Volatility is low; tolerance to failure is low, as no other service is accessible without a valid JWT.
+ 
+##### Scope
+ 
+Applies exclusively to the Auth microservice. Other microservices may adopt different technologies based on their own domain needs.
+ 
+##### Constraints
+ 
+- Must issue and validate JWT Access Tokens (15–60 min) and Refresh Tokens (7 days).
+- Must integrate with Google OAuth 2.0 via Authlib.
+- Must be deployable as an independent Docker container.
+- All protected endpoints must require JWT authentication.
+- Passwords must be stored using bcrypt with a unique salt per user.
+ 
+##### Assumptions
+ 
+- All operations are I/O bound — no CPU-intensive processing required.
+- Team has Python experience.
+- User data model is stable and well-defined.
+ 
+---
+ 
+#### Solution Analysis
+ 
+##### Solution Architecture
+ 
+Request validation is handled natively by Pydantic models — each endpoint declares its input and output schemas as typed Python classes, and FastAPI enforces them automatically before the handler executes.
+ 
+JWT authentication is implemented using the `python-jose` library for token generation and validation, and `passlib[bcrypt]` for secure password hashing. Each protected route uses a FastAPI dependency (`Depends`) that validates the token and rejects requests with `401` before reaching business logic.
+ 
+Google OAuth 2.0 is handled via `Authlib`, which manages the authorization code flow, token exchange, and user info retrieval from Google's OpenID Connect endpoint.
+ 
+Account lockout is enforced at the service layer — failed attempts are counted per user in PostgreSQL, and accounts are locked for 15 minutes after 5 consecutive failures.
+ 
+PostgreSQL is accessed via SQLAlchemy with connection pooling. The service is packaged as a Docker image based on `python:3.11-slim`.
+ 
+##### Rationale
+ 
+Python with FastAPI was selected because it offers the best balance between simplicity, validation robustness, and development speed for a security-critical service of this complexity level. The team's existing Python experience reduces implementation risk within the project timeline.
+ 
+Django was discarded — it introduces unnecessary ORM, admin, and middleware overhead for a service focused exclusively on authentication. Flask was discarded because it requires assembling validation, async support, and schema enforcement from separate libraries, increasing setup complexity and the risk of security gaps.
+ 
+Node.js with Express was discarded in favor of Python to leverage the team's stronger familiarity, reducing onboarding time and the risk of implementation errors in a security-sensitive context.
+ 
+---
+ 
+### ADR-02: PostgreSQL as the database
+ 
+#### Architectural Decision
+ 
+It is decided to use PostgreSQL as the persistent storage system for the Auth microservice, containing the `users` and `refresh_tokens` tables.
+ 
+---
+ 
+#### Impacts and Implications
+ 
+PostgreSQL's ACID properties guarantee transactional consistency for critical operations such as user creation, token issuance, and account lockout updates. Its relational model fits the stable schema cleanly, with native UUID support and efficient indexed queries. Open source with no commercial licensing cost.
+ 
+---
+ 
+#### Problem & Constraints
+ 
+##### Problem
+ 
+The microservice needs persistent, reliable storage with atomic writes, efficient queries, and UUID primary keys, deployable within a containerized architecture.
+ 
+##### Context
+ 
+Structured, stable dataset with well-defined relationships between users and refresh tokens. Primary patterns: insert user, select user by email, update failed attempts and lockout status, insert and revoke refresh tokens.
+ 
+##### Scope
+ 
+Applies exclusively to the Auth microservice database, following the Database per Service principle.
+ 
+##### Constraints
+ 
+- Must support UUID as native primary key type.
+- Must guarantee transactional consistency for write operations.
+- Must support efficient lookup by email and token fields.
+- Must be deployable as a Docker container.
+ 
+##### Assumptions
+ 
+- Moderate data volume — no horizontal scaling needed short term.
+- Schema is stable and does not require flexible or dynamic fields.
+- Consistency and integrity are prioritized over flexibility.
+ 
+---
+ 
+#### Solution Analysis
+ 
+##### Solution Architecture
+ 
+PostgreSQL is deployed as an independent container. The schema defines two tables: `users` (id, email, hashed_password, is_active, is_locked, failed_attempts, locked_until, reset_token, reset_token_expires) and `refresh_tokens` (id, user_id, token, is_revoked, expires_at). SQLAlchemy manages connection pooling and schema creation on startup via `Base.metadata.create_all`.
+ 
+##### Rationale
+ 
+PostgreSQL's relational model and transaction guarantees are critical for the Auth service — account lockout updates and token revocations must be atomic. MongoDB was discarded because the Auth data model is relational and benefits from schema enforcement and foreign key constraints. Redis was considered for token storage but discarded because it does not provide the durability guarantees required for persistent refresh token management.
+ 
+---
+ 
+### 6.1.4 Rental Microservice
+ 
+### ADR-01: Go + Gin as language and framework
+ 
+#### Architectural Decision
+ 
+It is decided to implement the Rental microservice using Go as the programming language and Gin as the HTTP framework for building the REST API, covering rental creation, finalization, status management, and active rental queries.
+ 
+---
+ 
+#### Impacts and Implications
+ 
+Go's compiled nature and lightweight goroutine model provide significantly better throughput and lower memory usage compared to interpreted languages, which is relevant for a service that handles concurrent rental operations in real time. Gin adds minimal overhead over Go's standard `net/http` library while providing routing, middleware, and request binding. Go produces a single self-contained binary, resulting in a smaller and faster Docker image. Both Go and Gin are open source with no commercial licensing cost.
+ 
+---
+ 
+#### Problem & Constraints
+ 
+##### Problem
+ 
+The microservice must handle concurrent rental creation requests, validate bicycle availability via RabbitMQ, enforce business rules (no duplicate active rentals), calculate rental durations, and publish return events asynchronously — all while maintaining low response times under simultaneous user load.
+ 
+##### Context
+ 
+The Rental service is the most concurrency-sensitive service in the system. Multiple users may attempt to rent different bicycles simultaneously, and each request involves JWT validation, internal state checks, asynchronous RabbitMQ communication, and a database write. This makes performance and concurrency handling a primary design concern.
+ 
+##### Scope
+ 
+Applies exclusively to the Rental microservice. The decision to use Go here does not affect the technology choices of other microservices.
+ 
+##### Constraints
+ 
+- Must integrate with RabbitMQ for bicycle availability checks and return event publishing.
+- Must validate JWT tokens issued by the Auth microservice.
+- Must be deployable as an independent Docker container.
+- Must handle concurrent rental requests without data corruption or race conditions.
+ 
+##### Assumptions
+ 
+- Workload is I/O bound but concurrency-sensitive.
+- Team member has prior experience with Go.
+- Rental data model is stable and well-defined.
+ 
+---
+ 
+#### Solution Analysis
+ 
+##### Solution Architecture
+ 
+The service is structured in layers: routers → handlers → services → repositories → messaging.
+ 
+REST endpoints are exposed via Gin, with JWT validation implemented as a Gin middleware using `golang-jwt/jwt`. Each request passes through the middleware before reaching the handler, rejecting unauthorized requests with `401` before any business logic executes.
+ 
+Database access is handled via GORM with PostgreSQL, using connection pooling for efficient concurrent access. Transactions are used for rental creation to ensure atomicity between the database write and the RabbitMQ publish.
+ 
+RabbitMQ communication is handled via `amqp091-go`. Availability checks follow a request-reply pattern: the service publishes a `check_availability` message and waits for a response from the Bicycle service via a dedicated reply queue. Return events (`bicycle_returned`) are published asynchronously after the rental is finalized.
+ 
+The service is packaged as a Docker image using a multi-stage build — the first stage compiles the binary and the second stage copies it into a minimal `alpine` base image, resulting in a small final image.
+ 
+##### Rationale
+ 
+Go was selected over Python (FastAPI) for this specific service because of its superior concurrency model and performance characteristics under simultaneous load — goroutines are significantly more lightweight than Python threads or async tasks, making Go a better fit for handling concurrent rental requests efficiently.
+ 
+Python with FastAPI was considered but discarded for this service specifically because its async model, while capable, introduces more overhead and complexity when handling concurrent stateful operations like rental creation with RabbitMQ round-trips.
+ 
+Java with Spring Boot was discarded due to higher memory usage, longer startup time, and greater operational complexity compared to Go's single binary deployment.
+ 
+Node.js with Express was discarded because Go provides stronger type safety and better performance for concurrent workloads without sacrificing code clarity.
+ 
+Gin was selected over other Go frameworks (Echo, Fiber) due to the team member's prior experience with it, reducing implementation risk within the project timeline.
+ 
+---
+ 
+### ADR-02: PostgreSQL as the database
+ 
+#### Architectural Decision
+ 
+It is decided to use PostgreSQL as the persistent storage system for the Rental microservice, containing the `rentals` table with all rental records.
+ 
+---
+ 
+#### Impacts and Implications
+ 
+PostgreSQL's ACID properties guarantee atomicity for rental creation — a rental must be fully committed before the availability confirmation is considered final. Its relational model fits the rental schema cleanly, with native UUID support, timestamp types for duration calculation, and efficient indexed queries by user ID and status. Open source with no commercial licensing cost.
+ 
+---
+ 
+#### Problem & Constraints
+ 
+##### Problem
+ 
+The microservice needs persistent, reliable storage with atomic writes, efficient queries by user and status, and strong consistency guarantees for concurrent rental operations.
+ 
+##### Context
+ 
+Structured, stable dataset with clear relationships. Primary patterns: insert rental, select active rental by user ID, update rental status and end time, calculate duration from timestamps.
+ 
+##### Scope
+ 
+Applies exclusively to the Rental microservice database, following the Database per Service principle.
+ 
+##### Constraints
+ 
+- Must support UUID as native primary key type.
+- Must guarantee transactional consistency for concurrent rental writes.
+- Must support efficient queries by user_id and status fields.
+- Must be deployable as a Docker container.
+ 
+##### Assumptions
+ 
+- Moderate data volume — no horizontal scaling needed short term.
+- Schema is stable and well-defined.
+- Consistency is prioritized over flexibility.
+ 
+---
+ 
+#### Solution Analysis
+ 
+##### Solution Architecture
+ 
+PostgreSQL is deployed as an independent container. The schema defines the `rentals` table: id (UUID), user_id (UUID), bicycle_id (UUID), status (active / finalized / cancelled), start_time (timestamp), end_time (timestamp nullable), duration (interval nullable). GORM manages connection pooling and schema migrations via `AutoMigrate`. Indexes are created on `user_id` and `status` for efficient active rental lookups.
+ 
+##### Rationale
+ 
+PostgreSQL's transaction guarantees are critical for the Rental service — concurrent rental creation requests must be handled atomically to prevent two users from renting the same bicycle simultaneously. MongoDB was discarded because the rental data model is relational and requires strong consistency. Redis was discarded as it does not provide the durability required for persistent rental records.
 
 ### 6.1.5. Geolocation Microservice
 
@@ -678,7 +942,7 @@ RabbitMQ was chosen over Kafka due to lower operational complexity and better fi
 
 ### 6.2.1. RabbitMQ
 
-#### ADR-03: RabbitMQ as message broker for asynchronous communication
+#### ADR-01: RabbitMQ as message broker for asynchronous communication
 
 ##### Architectural Decision
 
@@ -746,7 +1010,7 @@ Fanout exchange is preferred over topic because all consumers receive all events
 
 ---
 
-#### ADR-03: Use of React for frontend development
+#### ADR-01: Use of React for frontend development
 
 #### Architectural Decision
 It is decided to use React as the main library for frontend development. This applies to UI construction, API consumption, and component organization.
@@ -803,7 +1067,7 @@ It fits perfectly with microservices architectures consuming APIs via API Gatewa
 
 ---
 
-#### ADR-04: Frontend deployment on Amazon S3 as static hosting
+#### ADR-02: Frontend deployment on Amazon S3 as static hosting
 
 ##### Architectural Decision
 It is decided to deploy the frontend as a static website on Amazon S3 instead of using a traditional server-based deployment.
@@ -943,3 +1207,127 @@ Additionally, AWS offers mature and widely adopted services that align well with
 Compared to alternatives, AWS provides greater flexibility in configuring infrastructure components, which is important for this event-driven architecture.
 
 The decision prioritizes rapid development, operational reliability, and scalability, while minimizing onboarding and infrastructure risks.
+
+---
+
+### 6.2.4 Amazon EKS
+ 
+#### ADR-01: Amazon Elastic Kubernetes Service (EKS) for Microservices Orchestration
+ 
+##### Architectural Decision
+ 
+It is decided to use **Amazon Elastic Kubernetes Service (EKS)** as the container orchestration platform for deploying and managing all microservices in the Red Bicicletas system.
+ 
+The following microservices will be deployed as pods within the EKS cluster:
+ 
+| Service | Technology | Port | Database |
+|---------|------------|------|----------|
+| Auth Service | FastAPI (Python) | 8000 | PostgreSQL |
+| Bicycle Service | FastAPI (Python) | 8001 | PostgreSQL |
+| Rental Service | Go + Gin | 8002 | PostgreSQL |
+| Events Service | FastAPI (Python) | 8003 | PostgreSQL |
+| Geolocation Service | FastAPI (Python) | 8004 | MongoDB |
+ 
+Additionally, RabbitMQ will be deployed within the cluster for asynchronous messaging between the Rental and Bicycle services.
+ 
+---
+ 
+##### Impacts and Implications
+ 
+EKS enables independent horizontal scaling of each microservice based on its own load profile, which is critical for a system where the Auth service handles login bursts, the Rental service handles concurrent operations, and the Geolocation service processes continuous IoT location updates. Its self-healing capabilities automatically restart failed pods, ensuring high availability without manual intervention. Rolling update strategy enables zero-downtime deployments. Native integration with AWS ALB, IAM, CloudWatch, and Secrets Manager reduces operational overhead. Both Kubernetes and the EKS control plane are industry standards with long-term viability and a rich ecosystem of tools (Helm, Prometheus, Grafana).
+ 
+The main trade-off is the control plane cost (~$73/month) and the learning curve associated with Kubernetes concepts. These are mitigated by the use of managed node groups, AWS support, and the team's existing Docker experience as a foundation.
+ 
+---
+ 
+##### Problem & Constraints
+ 
+###### Problem
+ 
+The system requires a robust platform to deploy, manage, and scale five independent microservices that handle bicycle rental operations, supporting independent scaling, high availability, zero-downtime deployments, efficient resource utilization, centralized monitoring, and secure inter-service communication.
+ 
+###### Context
+ 
+Red Bicicletas is built using a microservices architecture with different technology stacks per service. Each service must be independently deployable and scalable. The infrastructure is deployed on AWS within a single Availability Zone to optimize costs during the initial phase.
+ 
+###### Scope
+ 
+Applies to all five microservices (Auth, Bicycle, Rental, Events, Geolocation) and the RabbitMQ message broker. Does not apply to database hosting (covered by RDS/DocumentDB decisions), frontend hosting (S3), or external API integrations (Google OAuth, Leaflet).
+ 
+###### Constraints
+ 
+- AWS is the mandatory cloud provider.
+- Limited budget for initial deployment phase.
+- Single AZ deployment to reduce costs.
+- Small development team with Docker experience.
+- Must be operational within the project timeline.
+ 
+###### Assumptions
+ 
+- Team can learn Kubernetes basics given their Docker experience.
+- Traffic will grow gradually, allowing time to optimize scaling policies.
+- FastAPI and Go containers are stateless, enabling horizontal scaling.
+- Single AZ is acceptable for the MVP phase.
+ 
+---
+ 
+##### Solution Analysis
+ 
+###### Solution Architecture
+ 
+The EKS cluster is deployed within a private subnet inside a VPC. An API Gateway handles incoming HTTPS traffic and routes requests to the appropriate microservice pods. Databases are deployed in a separate database subnet, isolated from the compute layer. RabbitMQ runs as a pod within the cluster.
+ 
+**Cluster configuration:**
+ 
+| Parameter | Value |
+|-----------|-------|
+| Kubernetes Version | 1.28+ |
+| Node Type | t3.medium |
+| Node Count | 3 (min: 2, max: 5) |
+| Namespace | red-bicicletas |
+| Ingress Controller | AWS Load Balancer Controller |
+ 
+**Pod resource allocation:**
+ 
+| Service | CPU Request | CPU Limit | Memory Request | Memory Limit | Replicas |
+|---------|-------------|-----------|----------------|--------------|----------|
+| auth-service | 256m | 512m | 512Mi | 1Gi | 2 |
+| bicycle-service | 256m | 512m | 512Mi | 1Gi | 2 |
+| rental-service | 256m | 512m | 512Mi | 1Gi | 2 |
+| events-service | 256m | 512m | 512Mi | 1Gi | 2 |
+| geolocation-service | 256m | 512m | 512Mi | 1Gi | 2 |
+| rabbitmq | 512m | 1000m | 1Gi | 2Gi | 1 |
+ 
+###### Rationale
+ 
+Amazon EKS was selected after evaluating four alternatives:
+ 
+| Criteria | Weight | ECS | EKS | K8s Self-Managed | Lambda |
+|----------|--------|-----|-----|------------------|--------|
+| Portability | 20% | 2 | 5 | 5 | 1 |
+| AWS Integration | 20% | 5 | 4 | 2 | 5 |
+| Operational Complexity | 15% | 4 | 3 | 1 | 5 |
+| Scalability | 15% | 4 | 5 | 5 | 5 |
+| Cost | 15% | 4 | 3 | 3 | 4 |
+| Ecosystem / Community | 15% | 3 | 5 | 5 | 3 |
+| **Weighted Total** | **100%** | **3.55** | **4.10** | **3.35** | **3.65** |
+ 
+**Amazon ECS** was discarded due to vendor lock-in and limited portability — skills and configurations are not transferable outside AWS.
+ 
+**Kubernetes Self-Managed on EC2** was discarded due to excessive operational overhead — the team would be responsible for control plane upgrades, security patching, and cluster maintenance, which is not justified for the team size.
+ 
+**AWS Lambda** was discarded because it would require a complete architectural redesign of the stateful microservices and introduces cold start latency that conflicts with the response time requirements.
+ 
+**Amazon EKS** was selected because it provides the optimal balance between industry-standard portability, AWS-native integration, and ecosystem richness, at an acceptable operational complexity for a team with Docker experience.
+
+---
+
+# 7. Components Diagram
+
+![Untitled Diagram-1  Diagrama de Componentes - Red Bicicletas v2 drawio](https://github.com/user-attachments/assets/f735f0a8-3ed2-4bf1-9890-3e970f0c81f2)
+
+---
+
+# 8. Architecture Diagram
+
+![Untitled Diagram-2  Diagrama Arq drawio](https://github.com/user-attachments/assets/0bbd6050-3283-4196-8b18-5f652dc91bef)
