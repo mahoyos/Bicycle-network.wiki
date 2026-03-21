@@ -550,10 +550,10 @@ Fanout exchange is preferred over topic because all consumers receive all events
 
 #### ADR-03: Use of React for frontend development
 
-###### Architectural Decision
+#### Architectural Decision
 It is decided to use React as the main library for frontend development. This applies to UI construction, API consumption, and component organization.
 
-###### Impacts and Implications
+#### Impacts and Implications
 React enables the development of modern, dynamic, and reusable interfaces through a component-based approach, improving maintainability and scalability.
 
 It has a large ecosystem and community, allowing easy integration with libraries for state management, routing, and API consumption. Its Virtual DOM improves rendering performance.
@@ -564,18 +564,18 @@ React is open source and does not require licensing costs.
 
 ---
 
-###### Problem & Constraints
+### Problem & Constraints
 
-#### Problem
+##### Problem
 An interactive UI is required to manage bicycles, cycling events, maps, and reservations efficiently.
 
-####### Context
+##### Context
 The frontend is the main interaction point for users. It must be responsive and capable of consuming backend APIs via API Gateway.
 
-####### Scope
+##### Scope
 Applies only to the frontend.
 
-#### Constraints
+##### Constraints
 - Integration with FastAPI REST APIs  
 - Low loading time  
 - Maintainability and scalability  
