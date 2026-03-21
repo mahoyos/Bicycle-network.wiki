@@ -88,21 +88,27 @@
 | NFR-08 | Service independence and deployability | Each microservice must be independently deployable via Docker without affecting the availability or behavior of other services. |
 | NFR-09 | Pagination | All listing endpoints must support pagination with a default page size of 10 records. |
 | NFR-10 | Observability and test coverage | Each microservice must maintain a minimum automated test coverage of 60%. Security events such as login attempts and token validation failures must be logged during the application runtime. |
+| NFR-11 | Containerization | Each microservice must be packaged as an independent Docker image based on a lightweight base image. Each service must include a Dockerfile. |
+| NFR-12 | Container orchestration | The system must be deployable on Kubernetes (EKS). Each microservice must be defined as an independent Kubernetes Deployment with its own resource limits, liveness and readiness probes, and environment-based configuration. |
+| NFR-13 | Asynchronous messaging reliability | All inter-service communication through RabbitMQ must use durable exchanges and persistent messages to survive broker restarts.
 
 # 3. Quality of Service (QoS) Targets (Associated to Non-functional Requirements)
 
 | ID | Title | QoS Attribute | Description |
 |----|-------|---------------|-------------|
-| QoS-01 | Security Enforcement (NFR-01) | Security | To fulfill NFR-01, all services must enforce JWT token validation on every request, apply bcrypt/Argon2 password hashing, use HTTP, and block IPs exceeding 10 failed login attempts per minute. |
-| QoS-02 | Input Protection (NFR-02) | Security / Reliability | To fulfill NFR-02, all input data must be validated and sanitized before reaching business logic. Any request containing malicious patterns must be rejected with a 400 response before database interaction. |
-| QoS-03 | Error Predictability (NFR-03) | Reliability | To fulfill NFR-03, all services must return consistent HTTP status codes and structured JSON error bodies. No service may expose internal stack traces, database errors, or system details to the client. |
-| QoS-04 | Response Time Targets (NFR-04) | Performance | To fulfill NFR-04, authentication and geolocation endpoints must achieve p95 ≤ 200ms. CRUD and listing operations must achieve p95 ≤ 500ms under normal load conditions. |
-| QoS-05 | Availability Targets (NFR-05) | Availability | To fulfill NFR-05, all microservices must maintain ≥ 99.9% monthly uptime and sustain at least 500 concurrent authentication requests per second without degradation. |
-| QoS-06 | Scalability Thresholds (NFR-06) | Scalability | To fulfill NFR-06, the system must handle between 500 and 2000 active bicycles reporting location simultaneously, and scale horizontally when concurrent user load increases significantly. |
-| QoS-07 | Data Durability (NFR-07) | Reliability | To fulfill NFR-07, all microservices must persist data in durable databases with recovery guarantees. Each service must enforce uniqueness constraints to prevent duplicate or conflicting records. |
-| QoS-08 | Deployment Independence (NFR-08) | Maintainability | To fulfill NFR-08, each microservice must be independently deployable via CI/CD pipelines. Deploying or restarting one service must not affect the availability or behavior of any other service. |
-| QoS-09 | Pagination and Consistency (NFR-09) | Performance / Usability | To fulfill NFR-09, all listing endpoints must return paginated responses (default: 10 records per page). Geolocation updates may use eventual consistency, tolerating small delays in map refresh to optimize throughput. |
-| QoS-10 | Observability and Quality Gates (NFR-10) | Maintainability | To fulfill NFR-10, each microservice must maintain ≥ 80% automated test coverage. Security events must be logged and retained for ≥ 90 days. All APIs must support versioning to guarantee backward compatibility. |
+| QoS-01 | Security Enforcement (NFR-01) | Security | To fulfill NFR-01, all services must enforce JWT token validation on every request, apply bcrypt password hashing with a unique salt per user, use HTTPS, and block IPs exceeding 10 failed login attempts per minute. |
+| QoS-02 | Input Protection (NFR-02) | Security / Reliability | To fulfill NFR-02, all input data must be validated and sanitized before reaching business logic. Any request with missing, invalid or potentially malicious data must be rejected with a 400 response before any database interaction occurs. |
+| QoS-03 | Error Predictability (NFR-03) | Reliability | To fulfill NFR-03, all services must return consistent HTTP status codes and structured JSON error bodies. No service may expose internal stack traces, database errors or system details to the client. |
+| QoS-04 | Response Time (NFR-04) | Performance | To fulfill NFR-04, all CRUD and listing operations must respond in 500ms or less under normal testing and demonstration conditions. |
+| QoS-05 | Availability (NFR-05) | Availability | To fulfill NFR-05, all microservices must remain operational and accessible during academic demonstration and testing periods, with no single point of failure in the core services. |
+| QoS-06 | Concurrent Access (NFR-06) | Reliability | To fulfill NFR-06, the system must handle multiple concurrent users performing operations during normal testing load without data corruption, race conditions or service degradation. |
+| QoS-07 | Data Persistence and Integrity (NFR-07) | Reliability | To fulfill NFR-07, all microservices must store data in persistent databases. Each service must enforce uniqueness constraints to prevent duplicate or conflicting records within its own domain. |
+| QoS-08 | Service Independence (NFR-08) | Maintainability | To fulfill NFR-08, each microservice must be independently deployable via Docker without affecting the availability or behavior of any other service. Restarting or redeploying one service must be transparent to the rest of the system. |
+| QoS-09 | Pagination (NFR-09) | Usability | To fulfill NFR-09, all listing endpoints must return paginated responses with a default page size of 10 records, preventing large uncontrolled data responses. |
+| QoS-10 | Observability and Test Coverage (NFR-10) | Maintainability | To fulfill NFR-10, each microservice must maintain a minimum automated test coverage of 60%. Login attempts and token validation failures must be logged during application runtime for basic observability. |
+| QoS-11 | Containerization (NFR-11) | Deployability | To fulfill NFR-11, each microservice must be packaged as an independent Docker image using a lightweight base image. Each service must include a Dockerfile. |
+| QoS-12 | Container Orchestration (NFR-12) | Deployability / Scalability | To fulfill NFR-12, the system must be deployable on Kubernetes. Each microservice must be defined as an independent Deployment with liveness and readiness probes, and environment configuration. |
+| QoS-13 | Messaging Reliability (NFR-13) | Reliability | To fulfill NFR-13, all RabbitMQ exchanges must be declared as durable and all published messages must be persistent. |
 
 # 4. Context Diagram Explanation
 
