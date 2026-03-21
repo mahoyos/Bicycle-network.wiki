@@ -236,15 +236,15 @@ The client sends a query request. The Rental Service validates the JWT and extra
 
 ### 6.1.1. Bicycle Microservice
 
-### ADR-01: Node.js + Fastify as language and framework
+#### ADR-01: Node.js + Fastify as language and framework
 
-### Architectural Decision
+##### Architectural Decision
 
 It is decided to implement the Bicycle CRUD microservice using Node.js as the runtime environment and Fastify as the framework for building the REST API. This decision applies to the service layer of the microservice, including endpoint exposure, request validation, JWT authentication, and asynchronous communication with other microservices via RabbitMQ messaging.
 
 ---
 
-### Impacts and Implications
+##### Impacts and Implications
 
 The adoption of Node.js with Fastify enables fast, lightweight development aligned with the simplicity of the microservice's responsibilities. Fastify provides native JSON schema validation, which covers field and type validation requirements (FR-01, FR-05) without additional dependencies.
 
@@ -252,28 +252,28 @@ Fastify's architecture is optimized for high-throughput I/O-bound workloads, ach
 
 ---
 
-### Problem & Constraints
+##### Problem & Constraints
 
-#### Problem
+###### Problem
 
 The microservice must handle the complete CRUD lifecycle of bicycles — creation, listing, filtering, editing and deletion — while publishing asynchronous events to RabbitMQ on creation and deletion, and enforcing JWT authentication on every operation. The solution must be simple enough for a small team, without sacrificing structure or code quality.
 
-#### Context
+###### Context
 
 The Bicycle microservice is part of the Bicycle Network System platform. It is a low-complexity service with well-defined responsibilities: 4 CRUD operations, JWT validation, pagination, type filtering, and event publishing to a RabbitMQ fanout exchange (`bike.events`). Its volatility is low and its tolerance to failure is medium, as other microservices (Rental, Geolocation) depend on the events it publishes to synchronize their own data.
 
-#### Scope
+###### Scope
 
 This decision applies exclusively to the Bicycle CRUD microservice. Other microservices may use different languages or frameworks according to their own domain requirements and team expertise.
 
-#### Constraints
+###### Constraints
 
 - The service must integrate with RabbitMQ for event-based communication (fanout exchange `bike.events`).
 - It must be deployable as an independent Docker container.
 - Response time must be under 500ms for CRUD operations and under 200ms for listing under normal conditions (NFR-04).
 - All endpoints must be protected by JWT authentication (FR-07).
 
-#### Assumptions
+###### Assumptions
 
 - All operations are I/O bound (database queries and RabbitMQ publishing) — no CPU-intensive processing required.
 - The team has basic to intermediate experience with JavaScript/Node.js.
@@ -281,9 +281,9 @@ This decision applies exclusively to the Bicycle CRUD microservice. Other micros
 
 ---
 
-### Solution Analysis
+##### Solution Analysis
 
-#### Solution Architecture
+###### Solution Architecture
 
 The microservice exposes a REST API built with Fastify. Each route definition includes a JSON Schema that Fastify uses to validate incoming requests natively, eliminating the need for a separate validation library.
 
@@ -295,7 +295,7 @@ The service connects to PostgreSQL using the `pg` library with connection poolin
 
 The service is packaged as a Docker image based on `node:20-alpine` and exposes a health check endpoint (`/health`) for container orchestration.
 
-#### Rationale
+###### Rationale
 
 Node.js with Fastify was selected because it offers the best balance between performance, simplicity and development speed for a microservice of this complexity level.
 
@@ -303,15 +303,15 @@ The decision to avoid heavier frameworks like NestJS or Spring Boot is justified
 
 ---
 
-### ADR-02: PostgreSQL as the database
+#### ADR-02: PostgreSQL as the database
 
-### Architectural Decision
+##### Architectural Decision
 
 It is decided to use PostgreSQL as the persistent storage system for the Bicycle CRUD microservice. The database will contain the `bikes` table storing all registered bicycle records.
 
 ---
 
-### Impacts and Implications
+##### Impacts and Implications
 
 PostgreSQL provides ACID properties that guarantee consistency and atomicity in all write operations. This is essential for ensuring that bicycle records remain consistent when creation and deletion events are published to RabbitMQ — the database transaction must commit before any event is published, and PostgreSQL's transaction model enforces this guarantee reliably.
 
@@ -321,47 +321,49 @@ PostgreSQL is open source and requires no commercial licenses. It is widely supp
 
 ---
 
-### Problem & Constraints
+##### Problem & Constraints
 
-#### Problem
+###### Problem
 
 The microservice requires a persistent, reliable storage solution that supports atomic write operations, efficient filtered queries, and UUID-based primary keys, while remaining simple to operate within a containerized microservice architecture.
 
-#### Context
+###### Context
 
 The Bicycle microservice manages a structured, stable dataset. The bicycle schema is well-defined and unlikely to change frequently.
 
-#### Scope
+###### Scope
 
 This decision applies exclusively to the Bicycle microservice database. Each microservice in the system maintains its own independent database following the Database per Service principle.
 
-#### Constraints
+###### Constraints
 
 - Must support UUID as a native primary key type.
 - Must guarantee transactional consistency for write operations.
 - Must support efficient filtering by the `type` column.
 - Must be deployable as a Docker container within the microservice stack.
 
-#### Assumptions
+###### Assumptions
 
 - Queries are primarily transactional (OLTP) — no analytical or reporting workloads.
 - The bicycle schema is stable and does not require dynamic or flexible fields.
 
 ---
 
-### Solution Analysis
+##### Solution Analysis
 
-#### Solution Architecture
+###### Solution Architecture
 
 PostgreSQL is deployed as a AWS DB instance within the microservice stack. The `bikes` table is defined with the following schema:
 
 The microservice connects to PostgreSQL using the `pg` library with a connection pool, keeping the data access layer lightweight and explicit.
 
-#### Rationale
+###### Rationale
 
 PostgreSQL was selected because the bicycle domain is highly structured and relational. The fixed schema (id, brand, type, color) and the constraint on the `type` field map naturally to a relational model with CHECK constraints, providing data integrity at the database level rather than relying solely on application validation.
 
 The choice of `pg` over a full ORM like TypeORM or Prisma is deliberate — for a service with 4 simple query patterns, a lightweight database client is sufficient and avoids the abstraction overhead and learning curve of an ORM, keeping the codebase simple and the queries explicit.
+
+---
 
 ### 6.1.2. Events Microservice
 
@@ -371,19 +373,21 @@ The choice of `pg` over a full ORM like TypeORM or Prisma is deliberate — for 
 
 ### 6.1.5. Geolocation Microservice
 
+---
+
 ## 6.2. Infrastructure & DevOps ADR's
 
 ### 6.2.1. RabbitMQ
 
-### ADR-03: RabbitMQ as message broker for asynchronous communication
+#### ADR-03: RabbitMQ as message broker for asynchronous communication
 
-### Architectural Decision
+##### Architectural Decision
 
 It is decided to use RabbitMQ as the message broker for asynchronous communication between the Bicycle CRUD microservice and the rest of the system. This decision applies to the event publishing layer of the microservice, specifically the publication of `bike.created` and `bike.deleted` events to a fanout exchange named `bike.events` upon successful bicycle creation and deletion operations.
 
 ---
 
-### Impacts and Implications
+##### Impacts and Implications
 
 The adoption of RabbitMQ enables decoupled communication between the Bicycle microservice and its consumers (Rental and Geolocation services). The Bicycle microservice does not need to know which services are subscribed to its events — it simply publishes to the exchange and RabbitMQ handles delivery to all bound queues (`bikes.rental` and `bikes.geo`).
 
@@ -395,28 +399,28 @@ RabbitMQ is open source and requires no commercial licenses.
 
 ---
 
-### Problem & Constraints
+##### Problem & Constraints
 
-#### Problem
+###### Problem
 
 When a bicycle is created or deleted, the Rental and Geolocation microservices need to update their own databases to reflect the change. A direct synchronous HTTP call from the Bicycle microservice to each consumer would introduce tight coupling — if any consumer is temporarily unavailable, the bicycle operation would fail. An asynchronous messaging solution is required to decouple the services and ensure eventual consistency across the system.
 
-#### Context
+###### Context
 
 The Bicycle microservice publishes two types of events: `bike.created` (on successful registration) and `bike.deleted` (on successful deletion). These events carry the `bicycle_id` of the affected record. The Rental and Geolocation microservices each maintain their own database and consume these events independently through their own dedicated queues.
 
-#### Scope
+###### Scope
 
 This decision applies to the event publishing responsibility of the Bicycle CRUD microservice. The consumption of these events is the responsibility of the Rental and Geolocation microservices and is documented in their respective ADRs.
 
-#### Constraints
+###### Constraints
 
 - The Bicycle microservice must not make synchronous HTTP calls to other microservices to notify state changes.
 - Events must be published only after the database transaction commits successfully — never before.
 - Messages must be durable and survive broker restarts.
 - The broker must be deployable as a Docker container within the microservice stack.
 
-#### Assumptions
+###### Assumptions
 
 - The fanout exchange `bike.events` is declared as durable by the Bicycle microservice on startup.
 - Each consumer (Rental, Geolocation) is responsible for declaring and binding its own queue to the exchange.
@@ -425,15 +429,15 @@ This decision applies to the event publishing responsibility of the Bicycle CRUD
 
 ---
 
-### Solution Analysis
+##### Solution Analysis
 
-#### Solution Architecture
+###### Solution Architecture
 
 The Bicycle microservice declares a durable fanout exchange named `bike.events` on startup using the `amqplib` library. On every successful bicycle creation or deletion, the service publishes a persistent JSON message to this exchange with the following structure:
 
 The fanout exchange type was chosen because all current consumers (Rental and Geolocation) need to receive every event — no routing or filtering by message content is required at the exchange level. Each consumer declares its own durable queue and binds it to the exchange independently.
 
-#### Rationale
+###### Rationale
 
 RabbitMQ was selected over alternative messaging solutions for the following reasons:
 
@@ -442,4 +446,3 @@ RabbitMQ was selected over alternative messaging solutions for the following rea
 **vs. Kafka:** Apache Kafka is designed for high-throughput event streaming at scale. For this system, which handles a moderate volume of bicycle creation and deletion events, Kafka would introduce unnecessary operational complexity. RabbitMQ is simpler to deploy, configure and operate for the event volume expected in this project.
 
 The fanout exchange type is preferred over topic exchange for this use case because no routing logic is needed — all consumers receive all events.
-
