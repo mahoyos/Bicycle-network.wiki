@@ -10,16 +10,16 @@
 
 ## 1.1 Bicycles CRUD
 
-|   FR ID  | Title | Description |
-|----------|-------|-------------|
-| FR-01 | Register new bicycle | The system must allow registering a new bicycle with the fields: id, brand, type (Cross / Mountain Bike / Route), color and status. |
-| FR-02 | List bicycles | The system must display a list of all registered bicycles with their attributes: id, brand, type, color and status. |
-| FR-03 | Get bicycle detail | The system must allow querying the detail of a specific bicycle by its id. |
-| FR-04 | Filter bicycles by type and status | The system must allow filtering the bicycle list by type (Cross / Mountain Bike / Route) and by status (available / unavailable). |
-| FR-05 | Edit bicycle data | The system must allow modifying the data of an existing bicycle: brand, type, color and status. The id field cannot be modified once registered. |
-| FR-06 | Change bicycle status | The 'status' field must automatically switch between 'available' and 'unavailable', respecting the status assigned by the rental service. |
-| FR-07 | Delete bicycle without active rental | The system must allow deleting a bicycle as long as it has no active rental. A confirmation must be requested before proceeding, and deletion must be blocked if the bicycle is currently rented. |
-| FR-08 | Protect operations with JWT authentication | All CRUD operations must require authentication. Requests without a valid JWT token must be rejected. |
+| FR ID | Title | Description |
+|-------|-------|-------------|
+| FR-01 | Register new bicycle | The system must allow registering a new bicycle with the fields: id, brand, type (Cross / Mountain Bike / Route) and color. |
+| FR-02 | List bicycles | The system must display a paginated list of all registered bicycles with their attributes: id, brand, type and color. |
+| FR-03 | Get bicycle detail | The system must allow querying the detail of a specific bicycle by its id, returning: id, brand, type and color. |
+| FR-04 | Filter bicycles by type | The system must allow filtering the bicycle list by type (Cross / Mountain Bike / Route). |
+| FR-05 | Edit bicycle data | The system must allow modifying the data of an existing bicycle: brand, type and color. The id field cannot be modified once registered. |
+| FR-06 | Delete bicycle | The system must allow deleting a bicycle from the registry. |
+| FR-07 | Protect operations with JWT authentication | All CRUD operations must require authentication. Requests without a valid JWT token must be rejected. |
+| FR-08 | Publish bicycle events to message broker | The service must publish events to the RabbitMQ fanout exchange bike.events upon bicycle creation and deletion. Each message must include the event type (bike.created or bike.deleted) and the corresponding bicycle_id, allowing subscribed services to synchronize their own data. |
 
 ## 1.2 Events CRUD
 
@@ -157,8 +157,7 @@ External Maps Service is the external geolocation provider consumed by the syste
 
 ## 5.1 Bicycles
 
-<img width="1005" height="2589" alt="tPPVRzf85CNV_Ickyh19TfEGPBMx4XAx2M2oj52eCKshggh6zeLECupfp1YAgdxt3iFOYLKdsFsZeBx4iUVEvSpl7Awva8e8bSoOGq8L2nXB5CvSFw8XdHEkOEzos8Khed19Ldj0PFf_lgX9Rn16A1OqH5FLfE4gP6WVEHyIJ13sF184LFMVcvBqnec88W6HQDkqc-jbVN6SHWCyd5AfKA" src="https://github.com/user-attachments/assets/23e8fdd1-6a0e-4cdb-8256-2e8004a026e5" />
-
+<img width="904" height="1596" alt="SEQ BICYCLE" src="https://github.com/user-attachments/assets/da5f9a09-2520-4130-9a52-9719f905f8ca" />
 
 
 ## 5.2 Events
