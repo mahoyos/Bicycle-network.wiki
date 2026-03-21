@@ -370,3 +370,76 @@ The choice of `pg` over a full ORM like TypeORM or Prisma is deliberate — for 
 ### 6.1.4. Rental Microservice
 
 ### 6.1.5. Geolocation Microservice
+
+## 6.2. Infrastructure & DevOps ADR's
+
+### 6.2.1. RabbitMQ
+
+## ADR-03: RabbitMQ as message broker for asynchronous communication
+
+### Architectural Decision
+
+It is decided to use RabbitMQ as the message broker for asynchronous communication between the Bicycle CRUD microservice and the rest of the system. This decision applies to the event publishing layer of the microservice, specifically the publication of `bike.created` and `bike.deleted` events to a fanout exchange named `bike.events` upon successful bicycle creation and deletion operations.
+
+---
+
+### Impacts and Implications
+
+The adoption of RabbitMQ enables decoupled communication between the Bicycle microservice and its consumers (Rental and Geolocation services). The Bicycle microservice does not need to know which services are subscribed to its events — it simply publishes to the exchange and RabbitMQ handles delivery to all bound queues (`bikes.rental` and `bikes.geo`).
+
+Using a fanout exchange means that adding a new consumer in the future only requires binding a new queue to the existing exchange, with no changes to the Bicycle microservice code. This directly supports the service independence requirement (NFR-08).
+
+Message persistence (`delivery_mode: 2`) ensures that published events survive broker restarts, reducing the risk of data loss between the Bicycle microservice and its consumers.
+
+RabbitMQ is open source and requires no commercial licenses.
+
+---
+
+### Problem & Constraints
+
+#### Problem
+
+When a bicycle is created or deleted, the Rental and Geolocation microservices need to update their own databases to reflect the change. A direct synchronous HTTP call from the Bicycle microservice to each consumer would introduce tight coupling — if any consumer is temporarily unavailable, the bicycle operation would fail. An asynchronous messaging solution is required to decouple the services and ensure eventual consistency across the system.
+
+#### Context
+
+The Bicycle microservice publishes two types of events: `bike.created` (on successful registration) and `bike.deleted` (on successful deletion). These events carry the `bicycle_id` of the affected record. The Rental and Geolocation microservices each maintain their own database and consume these events independently through their own dedicated queues.
+
+#### Scope
+
+This decision applies to the event publishing responsibility of the Bicycle CRUD microservice. The consumption of these events is the responsibility of the Rental and Geolocation microservices and is documented in their respective ADRs.
+
+#### Constraints
+
+- The Bicycle microservice must not make synchronous HTTP calls to other microservices to notify state changes.
+- Events must be published only after the database transaction commits successfully — never before.
+- Messages must be durable and survive broker restarts.
+- The broker must be deployable as a Docker container within the microservice stack.
+
+#### Assumptions
+
+- The fanout exchange `bike.events` is declared as durable by the Bicycle microservice on startup.
+- Each consumer (Rental, Geolocation) is responsible for declaring and binding its own queue to the exchange.
+- Eventual consistency is acceptable — small delays between the bicycle operation and the consumers' database updates are tolerable.
+- If RabbitMQ is temporarily unavailable, the bicycle operation (create or delete) must still complete successfully, and the publish failure must be logged for manual recovery or retry.
+
+---
+
+### Solution Analysis
+
+#### Solution Architecture
+
+The Bicycle microservice declares a durable fanout exchange named `bike.events` on startup using the `amqplib` library. On every successful bicycle creation or deletion, the service publishes a persistent JSON message to this exchange with the following structure:
+
+The fanout exchange type was chosen because all current consumers (Rental and Geolocation) need to receive every event — no routing or filtering by message content is required at the exchange level. Each consumer declares its own durable queue and binds it to the exchange independently.
+
+#### Rationale
+
+RabbitMQ was selected over alternative messaging solutions for the following reasons:
+
+**vs. direct HTTP calls:** Synchronous HTTP calls between microservices would introduce tight coupling and availability dependencies — if Rental or Geolocation is down, the bicycle operation would fail.
+
+**vs. Kafka:** Apache Kafka is designed for high-throughput event streaming at scale. For this system, which handles a moderate volume of bicycle creation and deletion events, Kafka would introduce unnecessary operational complexity. RabbitMQ is simpler to deploy, configure and operate for the event volume expected in this project.
+
+The fanout exchange type is preferred over topic exchange for this use case because no routing logic is needed — all consumers receive all events.
+
