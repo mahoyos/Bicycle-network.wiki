@@ -224,9 +224,9 @@ The client sends a query request. The Rental Service validates the JWT and extra
  
 ## 5.5 Geolocation Service
 
-> Covers: FR-31, FR-32, FR-33
+> Covers: FR-31, FR-32, FR-33, FR-34, FR-35, FR-36, FR-37
 
-<img width="1068" height="680" alt="image" src="https://github.com/user-attachments/assets/24fb545c-2584-4600-b399-304e78de6f1d" />
+<img width="1340" height="645" alt="image" src="https://github.com/user-attachments/assets/6249d45c-5260-4aca-8981-9fd81791bd6a" />
 
 # 6. Architecture Decision Records
 
