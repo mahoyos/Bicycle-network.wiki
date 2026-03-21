@@ -853,3 +853,93 @@ Amazon S3 was selected for its simplicity, availability, and low cost.
 It removes infrastructure management and fits perfectly with SPA architectures like React.
 
 It enables independent scaling and deployment of frontend and backend.
+
+
+### 6.2.3 AWS
+
+---
+
+#### ADR-01: AWS as cloud provider
+
+##### Architectural Decision
+
+It is decided to use Amazon Web Services (AWS) as the cloud provider for deploying the Bicycle Network System, including all microservices, messaging infrastructure, and databases.
+
+---
+
+##### Impacts and Implications
+
+AWS provides a wide range of managed services that align with the system's needs, including containerized deployments and scalable databases. This reduces operational overhead and accelerates development.
+
+The platform supports horizontal scalability, high availability, and fault tolerance, which are critical for handling asynchronous event processing.
+
+Using AWS also enables seamless integration between services (compute, messaging, storage, networking), improving system reliability and maintainability.
+
+---
+
+##### Problem & Constraints
+
+###### Problem
+
+The system requires a cloud platform capable of supporting a distributed microservices architecture, asynchronous messaging, and scalable data storage, while ensuring high availability and low latency.
+
+###### Context
+
+The application consists of multiple independent microservices (Auth, Bicycle CRUD, Geolocation, Reservations, Events.) communicating through asynchronous events and REST APIs. It must handle user requests from frontend clients.
+
+###### Scope
+
+Applies to the entire system infrastructure, including all microservices and supporting components.
+
+###### Constraints
+
+- Must support containerized deployments (Docker-based services).
+- Must provide networking capabilities for inter-service communication.
+- Must support message broker deployment (RabbitMQ).
+- Must support scalable database solutions (MongoDB and PostreSQL).
+- Must ensure high availability and fault tolerance.
+- Must allow secure access control and authentication mechanisms.
+
+###### Assumptions
+
+- The team has prior experience with AWS services and tooling.
+- The system will be deployed in a cloud-native manner.
+- Traffic is expected to grow over time, requiring scalability.
+
+---
+
+##### Solution Analysis
+
+###### Solution Architecture
+
+The system is deployed on AWS using the following components:
+
+- **Compute Layer**
+  - Microservices are deployed as Docker containers, using Kubernetes with EKS.
+  - Each service runs independently and can scale horizontally.
+
+- **Messaging Layer**
+  - RabbitMQ is deployed within AWS (containerized), handling asynchronous communication between services.
+
+- **Database Layer**
+  - MongoDB is deployed as a managed instance 
+  - RDS is used to deploy PostgreSQL
+
+- **Networking**
+  - Services communicate within a Virtual Private Cloud (VPC).
+  - Load balancers distribute incoming traffic to services.
+
+- **Security**
+  - Environment variables and secrets are managed securely.
+
+---
+
+###### Rationale
+
+AWS was chosen over other cloud providers (such as GCP or Azure) primarily due to the team’s familiarity and experience with its ecosystem, reducing the learning curve and development time.
+
+Additionally, AWS offers mature and widely adopted services that align well with the system’s architecture, including container orchestration, networking, and scalable infrastructure.
+
+Compared to alternatives, AWS provides greater flexibility in configuring infrastructure components, which is important for this event-driven architecture.
+
+The decision prioritizes rapid development, operational reliability, and scalability, while minimizing onboarding and infrastructure risks.
