@@ -74,7 +74,7 @@
 
 | ID | Title | Description |
 |----|-------|-------------|
-| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using secure hashing algorithms (Argon2, bcrypt or PBKDF2) with a unique salt per user. All communications must use HTTP with TLS 1.2 or higher. Authentication endpoints must limit login attempts to 5 per minute per IP address. |
+| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using secure hashing algorithms (Argon2, bcrypt or PBKDF2) with a unique salt per user. All communications must use HTTP. Authentication endpoints must limit login attempts to 5 per minute per IP address. |
 | NFR-02 | Input validation and sanitization | All services must validate and sanitize input data to prevent SQL injection and other attacks. Invalid or incomplete requests must be rejected before reaching the business logic layer. |
 | NFR-03 | Standard error handling | All services must return standard HTTP codes (200, 201, 400, 401, 403, 404, 500) with descriptive error messages in JSON format for all failure cases. No internal stack traces or system details may be exposed to the client. |
 | NFR-04 | Performance and response time | Login, token validation and geolocation queries must respond in 300ms or less at the 95th percentile. General listing and CRUD operations must respond in 500ms or less under normal conditions. |
@@ -89,7 +89,7 @@
 
 | ID | Title | QoS Attribute | Description |
 |----|-------|---------------|-------------|
-| QoS-01 | Security Enforcement (NFR-01) | Security | To fulfill NFR-01, all services must enforce JWT token validation on every request, apply bcrypt/Argon2 password hashing, use HTTPS/TLS 1.2+, and block IPs exceeding 10 failed login attempts per minute. |
+| QoS-01 | Security Enforcement (NFR-01) | Security | To fulfill NFR-01, all services must enforce JWT token validation on every request, apply bcrypt/Argon2 password hashing, use HTTP, and block IPs exceeding 10 failed login attempts per minute. |
 | QoS-02 | Input Protection (NFR-02) | Security / Reliability | To fulfill NFR-02, all input data must be validated and sanitized before reaching business logic. Any request containing malicious patterns must be rejected with a 400 response before database interaction. |
 | QoS-03 | Error Predictability (NFR-03) | Reliability | To fulfill NFR-03, all services must return consistent HTTP status codes and structured JSON error bodies. No service may expose internal stack traces, database errors, or system details to the client. |
 | QoS-04 | Response Time Targets (NFR-04) | Performance | To fulfill NFR-04, authentication and geolocation endpoints must achieve p95 ≤ 200ms. CRUD and listing operations must achieve p95 ≤ 500ms under normal load conditions. |
