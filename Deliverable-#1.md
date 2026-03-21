@@ -66,9 +66,13 @@
 
 | FR ID  | Title                          | Description |
 |--------|--------------------------------|-------------|
-| FR-31 | Register bike location         | The system must allow registering or updating the geographical position of a bike using GPS coordinates (latitude and longitude), including a timestamp and the bike ID. |
-| FR-32 | Get current bike location      | The system must allow retrieving the latest known location of a specific bike using its identifier. |
-| FR-33 | Get active bikes locations     | The system must allow retrieving the locations of all active bikes |
+| FR-31 | Register bike location              | The system must consume location events from RabbitMQ and register or update the geographical position of a bike using GPS coordinates (latitude, longitude), timestamp, and bike ID. |
+| FR-32 | Get current bike location           | The system must allow retrieving the latest known location of a specific bike using its identifier. |
+| FR-33 | Get active bikes locations          | The system must allow retrieving the locations of all active bikes with recent location updates. |
+| FR-34 | Register bike from event            | The system must consume bike creation events from RabbitMQ and create a corresponding bike entry in the geolocation database. |
+| FR-35 | Remove bike from event              | The system must consume bike deletion events from RabbitMQ and remove the corresponding bike entry from the geolocation database. |
+| FR-36 | Validate bike before location update| The system must only process location events for bikes that exist in the geolocation database. |
+| FR-37 | Asynchronous event processing       | The system must process incoming events asynchronously and ensure eventual consistency between services. |
 
 # 2. Non-Functional Requirements
 
