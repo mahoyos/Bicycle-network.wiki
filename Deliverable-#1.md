@@ -256,7 +256,7 @@ It is decided to implement the Bicycle CRUD microservice using Python as the pro
 
 ##### Impacts and Implications
 
-FastAPI provides native request validation through Pydantic models (covering FR-01, FR-05), automatic type coercion, and clear error messages with no additional dependencies. Its async-first design handles I/O-bound workloads efficiently, achieving response times well within the 500ms requirement (NFR-04). Both Python and FastAPI are open source with no commercial licensing cost.
+FastAPI provides native request validation through Pydantic models, automatic type coercion, and clear error messages with no additional dependencies. Its async-first design handles I/O-bound workloads efficiently, achieving response times well. Both Python and FastAPI are open source with no commercial licensing cost.
 
 ---
 
@@ -320,7 +320,7 @@ It is decided to use PostgreSQL as the persistent storage system for the Bicycle
 
 ##### Impacts and Implications
 
-PostgreSQL's ACID properties guarantee that database transactions commit before RabbitMQ events are published, preventing inconsistent state across services. Its relational model fits the fixed schema (id, brand, type, color) cleanly, with native UUID support and efficient indexed queries for type filtering (FR-04). Open source with no commercial licensing cost.
+PostgreSQL's ACID properties guarantee that database transactions commit before RabbitMQ events are published, preventing inconsistent state across services. Its relational model fits the fixed schema (id, brand, type, color) cleanly, with native UUID support and efficient indexed queries for type filtering. Open source with no commercial licensing cost.
 
 ---
 
@@ -348,7 +348,6 @@ Applies exclusively to the Bicycle microservice database, following the Database
 ###### Assumptions
 
 - Moderate data volume — no horizontal scaling needed short term.
-- Queries are transactional (OLTP) — no analytical workloads.
 - Schema is stable and does not require flexible or dynamic fields.
 
 ---
@@ -357,9 +356,8 @@ Applies exclusively to the Bicycle microservice database, following the Database
 
 ###### Solution Architecture
 
-PostgreSQL is deployed as an AWS DB instance. The `bikes` table is defined as follows:
+PostgreSQL is deployed as an AWS DB instance. definng the `bikes` table.
 
-The `CHECK` constraint enforces valid type values at the database level as a second validation layer. The index on `type` optimizes filtered listing queries (FR-04). The microservice connects via `pg` with connection pooling.
 
 ###### Rationale
 
