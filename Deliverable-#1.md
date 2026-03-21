@@ -173,7 +173,7 @@ External Maps Service is the external geolocation provider consumed by the syste
 
 ![hP1FQyCm3CNl_XIYzz9x8QCBoSfWWsxzSzTi3GofdSbsIndxxajKTtIqos7q54VwyPxUcuM87DEsKQYZPrW7OjLs8wjjYox2w7xn27ECjCV3232Sth-XUaVTvzbgze5uPpK9A-FbSQ0CHdp3G2UwAeMfIgMA0ZQMzaS-G56e_WuOtvtSfZ2lLp0XsQiyxFVd3bDuyBn7Di3qaIX4TRxjwQgSmaiYFa1MgaeONwZ87pJsGk3y](https://github.com/user-attachments/assets/96b68c74-2f06-456c-8f08-5ecf67a2f9c8)
 
-## 5.3
+## 5.3 Auth Service
 
 ### 5.3.1 User registration
  
@@ -487,6 +487,191 @@ Its simplicity, performance, and maturity make it a strong choice.
 
 ### 6.1.5. Geolocation Microservice
 
+#### ADR-01: Python + FastAPI as language and framework
+
+##### Architectural Decision
+
+It is decided to implement the Geolocation microservice using Python as the programming language and FastAPI as the framework to handle REST endpoints and asynchronous event consumption from RabbitMQ.
+
+---
+
+##### Impacts and Implications
+
+FastAPI provides native support for asynchronous processing using `async/await`, which is critical for consuming RabbitMQ events efficiently without blocking the service (FR-31, FR-37). It also includes automatic request validation via Pydantic and OpenAPI documentation generation.
+
+Python enables rapid development and clean integration with geospatial libraries if needed in the future. The asynchronous model allows handling high-frequency IoT location updates with low latency.
+
+---
+
+##### Problem & Constraints
+
+###### Problem
+
+The microservice must process a continuous stream of location events, synchronize bike lifecycle events, and expose query endpoints for retrieving geolocation data.
+
+###### Context
+
+This service operates in an event-driven architecture where it depends on events from the Bicycle service and GPS devices. It must ensure eventual consistency and high availability.
+
+###### Scope
+
+Applies exclusively to the Geolocation microservice.
+
+###### Constraints
+
+- Must consume events from RabbitMQ queues (`bike.events`, `location.events`).
+- Must expose REST endpoints for querying location data.
+- Must handle asynchronous processing efficiently.
+- Must be deployable as an independent Docker container.
+- Response time ≤ 200ms for read operations (NFR).
+
+###### Assumptions
+
+- Workload is I/O bound (network + DB).
+- High frequency of location updates from IoT devices.
+- Team has experience with Python.
+
+---
+
+##### Solution Analysis
+
+###### Solution Architecture
+
+The service is structured in layers: routers → services → repositories → messaging.
+
+- REST endpoints are exposed via FastAPI.
+- Event consumption is handled using `aio-pika` with async workers.
+- Data validation is handled via Pydantic models.
+- The service runs on an ASGI server (Uvicorn).
+
+###### Rationale
+
+FastAPI was chosen over Flask due to its native async support and performance. Node.js was discarded to leverage Python’s ecosystem and better handling of async consumers in this context. Spring Boot was discarded due to higher complexity and resource usage.
+
+---
+
+#### ADR-02: MongoDB with geospatial indexes as database
+
+##### Architectural Decision
+
+It is decided to use MongoDB as the persistence layer for the Geolocation microservice, leveraging geospatial indexes to efficiently store and query bike locations.
+
+---
+
+##### Impacts and Implications
+
+MongoDB allows flexible document storage for bike location data and supports geospatial queries (e.g., proximity searches, bounding boxes). This aligns with FR-31, FR-32, and FR-33.
+
+Geospatial indexing enables efficient queries for active bikes and future features like “find nearby bikes”.
+
+---
+
+##### Problem & Constraints
+
+###### Problem
+
+The system must store and retrieve geolocation data efficiently, supporting frequent updates and spatial queries.
+
+###### Context
+
+Location data is dynamic, frequently updated, and does not require strict relational constraints.
+
+###### Scope
+
+Applies only to the Geolocation microservice.
+
+###### Constraints
+
+- Must support geospatial indexing.
+- Must allow high write throughput.
+- Must support flexible schema evolution.
+- Must be deployable in a containerized environment.
+
+###### Assumptions
+
+- Location updates are frequent (write-heavy workload).
+- Queries are simple (latest location per bike).
+- No need for joins or relational constraints.
+
+---
+
+##### Solution Analysis
+
+###### Solution Architecture
+
+- Each bike is stored as a document with:
+  - `bike_id`
+  - `location` (GeoJSON: Point)
+  - `timestamp`
+- A **2dsphere index** is created on the location field.
+- Access is handled via an async MongoDB driver (Motor).
+
+###### Rationale
+
+MongoDB was chosen over PostgreSQL because of its native geospatial support and better performance for high-frequency updates. Redis was discarded as it is not ideal for persistent storage. PostgreSQL + PostGIS was considered but rejected due to higher complexity for this use case.
+
+---
+
+#### ADR-03: RabbitMQ as event broker
+
+##### Architectural Decision
+
+It is decided to use RabbitMQ as the message broker to handle asynchronous communication between microservices and IoT devices.
+
+---
+
+##### Impacts and Implications
+
+RabbitMQ enables decoupling between services and ensures reliable message delivery. It supports pub/sub patterns required for bike lifecycle events and location updates (FR-34, FR-35, FR-31).
+
+Persistent messages ensure durability in case of broker restarts.
+
+---
+
+##### Problem & Constraints
+
+###### Problem
+
+The system must process asynchronous events from multiple producers (Bike service and GPS devices) reliably and at scale.
+
+###### Context
+
+The architecture follows an event-driven model with multiple consumers and producers.
+
+###### Scope
+
+Applies to inter-service communication and IoT ingestion.
+
+###### Constraints
+
+- Must support fanout exchange (`bike.events`).
+- Must support durable queues (`bikes.geo`, `location.geo`).
+- Messages must be persistent.
+- Must guarantee at-least-once delivery.
+
+###### Assumptions
+
+- Duplicate messages may occur → system must be idempotent.
+- Eventual consistency is acceptable.
+
+---
+
+##### Solution Analysis
+
+###### Solution Architecture
+
+- Exchange: `bike.events` (fanout)
+- Exchange: `location.events`
+- Queues:
+  - `bikes.geo`
+  - `location.geo`
+- Consumer implemented using `aio-pika`
+- Messages marked with `delivery_mode: 2`
+
+###### Rationale
+
+RabbitMQ was chosen over Kafka due to lower operational complexity and better fit for moderate throughput systems. It provides sufficient reliability and flexibility for this use case.
+
 ---
 
 ## 6.2. Infrastructure & DevOps ADR's
@@ -668,3 +853,93 @@ Amazon S3 was selected for its simplicity, availability, and low cost.
 It removes infrastructure management and fits perfectly with SPA architectures like React.
 
 It enables independent scaling and deployment of frontend and backend.
+
+
+### 6.2.3 AWS
+
+---
+
+#### ADR-01: AWS as cloud provider
+
+##### Architectural Decision
+
+It is decided to use Amazon Web Services (AWS) as the cloud provider for deploying the Bicycle Network System, including all microservices, messaging infrastructure, and databases.
+
+---
+
+##### Impacts and Implications
+
+AWS provides a wide range of managed services that align with the system's needs, including containerized deployments and scalable databases. This reduces operational overhead and accelerates development.
+
+The platform supports horizontal scalability, high availability, and fault tolerance, which are critical for handling asynchronous event processing.
+
+Using AWS also enables seamless integration between services (compute, messaging, storage, networking), improving system reliability and maintainability.
+
+---
+
+##### Problem & Constraints
+
+###### Problem
+
+The system requires a cloud platform capable of supporting a distributed microservices architecture, asynchronous messaging, and scalable data storage, while ensuring high availability and low latency.
+
+###### Context
+
+The application consists of multiple independent microservices (Auth, Bicycle CRUD, Geolocation, Reservations, Events.) communicating through asynchronous events and REST APIs. It must handle user requests from frontend clients.
+
+###### Scope
+
+Applies to the entire system infrastructure, including all microservices and supporting components.
+
+###### Constraints
+
+- Must support containerized deployments (Docker-based services).
+- Must provide networking capabilities for inter-service communication.
+- Must support message broker deployment (RabbitMQ).
+- Must support scalable database solutions (MongoDB and PostreSQL).
+- Must ensure high availability and fault tolerance.
+- Must allow secure access control and authentication mechanisms.
+
+###### Assumptions
+
+- The team has prior experience with AWS services and tooling.
+- The system will be deployed in a cloud-native manner.
+- Traffic is expected to grow over time, requiring scalability.
+
+---
+
+##### Solution Analysis
+
+###### Solution Architecture
+
+The system is deployed on AWS using the following components:
+
+- **Compute Layer**
+  - Microservices are deployed as Docker containers, using Kubernetes with EKS.
+  - Each service runs independently and can scale horizontally.
+
+- **Messaging Layer**
+  - RabbitMQ is deployed within AWS (containerized), handling asynchronous communication between services.
+
+- **Database Layer**
+  - MongoDB is deployed as a managed instance 
+  - RDS is used to deploy PostgreSQL
+
+- **Networking**
+  - Services communicate within a Virtual Private Cloud (VPC).
+  - Load balancers distribute incoming traffic to services.
+
+- **Security**
+  - Environment variables and secrets are managed securely.
+
+---
+
+###### Rationale
+
+AWS was chosen over other cloud providers (such as GCP or Azure) primarily due to the team’s familiarity and experience with its ecosystem, reducing the learning curve and development time.
+
+Additionally, AWS offers mature and widely adopted services that align well with the system’s architecture, including container orchestration, networking, and scalable infrastructure.
+
+Compared to alternatives, AWS provides greater flexibility in configuring infrastructure components, which is important for this event-driven architecture.
+
+The decision prioritizes rapid development, operational reliability, and scalability, while minimizing onboarding and infrastructure risks.
