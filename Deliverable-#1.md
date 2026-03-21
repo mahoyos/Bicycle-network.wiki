@@ -749,6 +749,8 @@ PostgreSQL is deployed as an independent container. The schema defines the `rent
  
 PostgreSQL's transaction guarantees are critical for the Rental service — concurrent rental creation requests must be handled atomically to prevent two users from renting the same bicycle simultaneously. MongoDB was discarded because the rental data model is relational and requires strong consistency. Redis was discarded as it does not provide the durability required for persistent rental records.
 
+---
+
 ### 6.1.5. Geolocation Microservice
 
 #### ADR-01: Python + FastAPI as language and framework
