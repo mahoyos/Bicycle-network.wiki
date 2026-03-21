@@ -78,16 +78,16 @@
 
 | ID | Title | Description |
 |----|-------|-------------|
-| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using secure hashing algorithms (Argon2, bcrypt or PBKDF2) with a unique salt per user. All communications must use HTTP. Authentication endpoints must limit login attempts to 5 per minute per IP address. |
-| NFR-02 | Input validation and sanitization | All services must validate and sanitize input data to prevent SQL injection and other attacks. Invalid or incomplete requests must be rejected before reaching the business logic layer. |
-| NFR-03 | Standard error handling | All services must return standard HTTP codes (200, 201, 400, 401, 403, 404, 500) with descriptive error messages in JSON format for all failure cases. No internal stack traces or system details may be exposed to the client. |
-| NFR-04 | Performance and response time | Login, token validation and geolocation queries must respond in 300ms or less at the 95th percentile. General listing and CRUD operations must respond in 500ms or less under normal conditions. |
-| NFR-05 | Availability | All microservices must maintain a minimum monthly availability of 99.9% and support at least 500 concurrent authentication requests per second under normal operating conditions. |
-| NFR-06 | Scalability and concurrent access | The system must support between 500 and 2000 active bicycles reporting location simultaneously, and multiple concurrent users performing operations without data corruption or service degradation. |
-| NFR-07 | Data persistence and integrity | All microservices must store data in persistent databases that guarantee durability and recovery in case of failure. Each service must prevent duplicate or conflicting records within its domain. |
-| NFR-08 | Service independence and deployability | Each microservice must be independently deployable and scalable without affecting the availability or behavior of other services in the system. |
-| NFR-09 | Pagination and eventual consistency | All listing endpoints must support pagination with a default page size of 10 records. Geolocation updates may apply eventual consistency, as small delays in map refresh are acceptable. |
-| NFR-10 | Observability and test coverage | Each microservice must maintain a minimum automated test coverage of 80%. Security events (login, failed attempts, token generation) must be logged and retained for a minimum of 90 days. All services must support API versioning for backward compatibility. |
+| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using a secure hashing algorithm (bcrypt) with a unique salt per user. All communications must use HTTPS. Authentication endpoints must limit login attempts to 10 per minute per IP address. |
+| NFR-02 | Input validation and sanitization | All services must validate and sanitize input data to prevent SQL injection and other common attacks. Invalid or incomplete requests must be rejected before reaching the business logic layer. |
+| NFR-03 | Standard error handling | All services must return standard HTTP codes (200, 201, 400, 401, 403, 404, 500) with descriptive error messages in JSON format. No internal stack traces or system details may be exposed to the client. |
+| NFR-04 | Performance and response time | All CRUD and listing operations must respond in 500ms or less under normal conditions. |
+| NFR-05 | Availability | All microservices must maintain a reasonable availability level during academic demonstration and testing periods, with no single point of failure in the core services. |
+| NFR-06 | Concurrent access | The system must support multiple concurrent users performing operations without data corruption or service degradation under normal testing load. |
+| NFR-07 | Data persistence and integrity | All microservices must store data in persistent databases. Each service must prevent duplicate or conflicting records within its domain. |
+| NFR-08 | Service independence and deployability | Each microservice must be independently deployable via Docker without affecting the availability or behavior of other services. |
+| NFR-09 | Pagination | All listing endpoints must support pagination with a default page size of 10 records. |
+| NFR-10 | Observability and test coverage | Each microservice must maintain a minimum automated test coverage of 60%. Security events such as login attempts and token validation failures must be logged during the application runtime. |
 
 # 3. Quality of Service (QoS) Targets (Associated to Non-functional Requirements)
 
