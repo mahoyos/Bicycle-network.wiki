@@ -375,7 +375,7 @@ The choice of `pg` over a full ORM like TypeORM or Prisma is deliberate — for 
 
 ### 6.2.1. RabbitMQ
 
-## ADR-03: RabbitMQ as message broker for asynchronous communication
+### ADR-03: RabbitMQ as message broker for asynchronous communication
 
 ### Architectural Decision
 
