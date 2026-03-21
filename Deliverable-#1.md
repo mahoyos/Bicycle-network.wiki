@@ -78,7 +78,7 @@
 
 | ID | Title | Description |
 |----|-------|-------------|
-| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using a secure hashing algorithm with a unique salt per user. All communications must use HTTPS. Authentication endpoints must limit login attempts to 10 per minute per IP address. |
+| NFR-01 | Security and authentication | All endpoints must require a valid JWT token. Passwords must be stored using a secure hashing algorithm with a unique salt per user. All communications must use HTTPS. |
 | NFR-02 | Input validation and sanitization | All services must validate and sanitize input data to prevent SQL injection and other common attacks. Invalid or incomplete requests must be rejected before reaching the business logic layer. |
 | NFR-03 | Standard error handling | All services must return standard HTTP codes (200, 201, 400, 401, 403, 404, 500) with descriptive error messages in JSON format. No internal stack traces or system details may be exposed to the client. |
 | NFR-04 | Performance and response time | All CRUD and listing operations must respond in 500ms or less under normal conditions. |
@@ -96,7 +96,7 @@
 
 | ID | Title | QoS Attribute | Description |
 |----|-------|---------------|-------------|
-| QoS-01 | Security Enforcement (NFR-01) | Security | To fulfill NFR-01, all services must enforce JWT token validation on every request, apply bcrypt password hashing with a unique salt per user, use HTTPS, and block IPs exceeding 10 failed login attempts per minute. |
+| QoS-01 | Security Enforcement (NFR-01) | Security | To fulfill NFR-01, all services must enforce JWT token validation on every request, apply bcrypt password hashing with a unique salt per user and use HTTPS. |
 | QoS-02 | Input Protection (NFR-02) | Security / Reliability | To fulfill NFR-02, all input data must be validated and sanitized before reaching business logic. Any request with missing, invalid or potentially malicious data must be rejected with a 400 response before any database interaction occurs. |
 | QoS-03 | Error Predictability (NFR-03) | Reliability | To fulfill NFR-03, all services must return consistent HTTP status codes and structured JSON error bodies. No service may expose internal stack traces, database errors or system details to the client. |
 | QoS-04 | Response Time (NFR-04) | Performance | To fulfill NFR-04, all CRUD and listing operations must respond in 500ms or less under normal testing and demonstration conditions. |
