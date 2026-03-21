@@ -8,7 +8,7 @@
 
 # 1. Functional Requirements
 
-## 1.1 Bicycles CRUD
+## 1.1 Bicycles Service
 
 | FR ID | Title | Description |
 |-------|-------|-------------|
@@ -21,7 +21,7 @@
 | FR-07 | Protect operations with JWT authentication | All CRUD operations must require authentication. Requests without a valid JWT token must be rejected. |
 | FR-08 | Publish bicycle events to message broker | The service must publish events to the RabbitMQ fanout exchange bike.events upon bicycle creation and deletion. Each message must include the event type (bike.created or bike.deleted) and the corresponding bicycle_id, allowing subscribed services to synchronize their own data. |
 
-## 1.2 Events CRUD
+## 1.2 Events Service
 
 | FR ID        | Title                         | Description |
 |-----------|------------------------------|--------|
@@ -228,3 +228,143 @@ The client sends a query request. The Rental Service validates the JWT and extra
 
 <img width="1068" height="680" alt="image" src="https://github.com/user-attachments/assets/24fb545c-2584-4600-b399-304e78de6f1d" />
 
+# 6. Architecture Decision Records
+
+---
+
+# 6.1. Bicycle Service
+
+## 6.1.1. ADR-01: Node.js + Fastify as language and framework
+
+### Architectural Decision
+
+It is decided to implement the Bicycle CRUD microservice using Node.js as the runtime environment and Fastify as the framework for building the REST API. This decision applies to the service layer of the microservice, including endpoint exposure, request validation, JWT authentication, and asynchronous communication with other microservices via RabbitMQ messaging.
+
+---
+
+### Impacts and Implications
+
+The adoption of Node.js with Fastify enables fast, lightweight development aligned with the simplicity of the microservice's responsibilities. Fastify provides native JSON schema validation, which covers field and type validation requirements (FR-01, FR-05) without additional dependencies.
+
+Fastify's architecture is optimized for high-throughput I/O-bound workloads, achieving up to 76,000 requests per second in benchmarks — approximately twice the throughput of Express — which provides sufficient margin to meet the 500ms response time requirement (NFR-04) even under concurrent load.
+
+---
+
+### Problem & Constraints
+
+#### Problem
+
+The microservice must handle the complete CRUD lifecycle of bicycles — creation, listing, filtering, editing and deletion — while publishing asynchronous events to RabbitMQ on creation and deletion, and enforcing JWT authentication on every operation. The solution must be simple enough for a small team, without sacrificing structure or code quality.
+
+#### Context
+
+The Bicycle microservice is part of the Bicycle Network System platform. It is a low-complexity service with well-defined responsibilities: 4 CRUD operations, JWT validation, pagination, type filtering, and event publishing to a RabbitMQ fanout exchange (`bike.events`). Its volatility is low and its tolerance to failure is medium, as other microservices (Rental, Geolocation) depend on the events it publishes to synchronize their own data.
+
+#### Scope
+
+This decision applies exclusively to the Bicycle CRUD microservice. Other microservices may use different languages or frameworks according to their own domain requirements and team expertise.
+
+#### Constraints
+
+- The service must integrate with RabbitMQ for event-based communication (fanout exchange `bike.events`).
+- It must be deployable as an independent Docker container.
+- Response time must be under 500ms for CRUD operations and under 200ms for listing under normal conditions (NFR-04).
+- All endpoints must be protected by JWT authentication (FR-07).
+
+#### Assumptions
+
+- All operations are I/O bound (database queries and RabbitMQ publishing) — no CPU-intensive processing required.
+- The team has basic to intermediate experience with JavaScript/Node.js.
+- The bicycle data model is stable and well-defined — no dynamic or flexible schema is needed.
+
+---
+
+### Solution Analysis
+
+#### Solution Architecture
+
+The microservice exposes a REST API built with Fastify. Each route definition includes a JSON Schema that Fastify uses to validate incoming requests natively, eliminating the need for a separate validation library.
+
+JWT validation is implemented as a Fastify hook (`onRequest`) using the `@fastify/jwt` plugin, which intercepts every request before it reaches the route handler and rejects it with 401 or 403 if the token is missing, expired or tampered.
+
+Event publishing to RabbitMQ is handled by a dedicated `messaging` module using the `amqplib` library. It connects to the `bike.events` fanout exchange and publishes persistent messages (`delivery_mode: 2`) after successful database commits on creation and deletion operations.
+
+The service connects to PostgreSQL using the `pg` library with connection pooling, keeping the data access layer simple and explicit without the overhead of a full ORM.
+
+The service is packaged as a Docker image based on `node:20-alpine` and exposes a health check endpoint (`/health`) for container orchestration.
+
+#### Rationale
+
+Node.js with Fastify was selected because it offers the best balance between performance, simplicity and development speed for a microservice of this complexity level.
+
+The decision to avoid heavier frameworks like NestJS or Spring Boot is justified by the low complexity of the service — 4 CRUD operations with JWT and RabbitMQ publishing do not require the infrastructure that those frameworks provide.
+
+---
+
+## 6.1.2. ADR-02: PostgreSQL as the database
+
+### Architectural Decision
+
+It is decided to use PostgreSQL as the persistent storage system for the Bicycle CRUD microservice. The database will contain the `bikes` table storing all registered bicycle records.
+
+---
+
+### Impacts and Implications
+
+PostgreSQL provides ACID properties that guarantee consistency and atomicity in all write operations. This is essential for ensuring that bicycle records remain consistent when creation and deletion events are published to RabbitMQ — the database transaction must commit before any event is published, and PostgreSQL's transaction model enforces this guarantee reliably.
+
+The relational model clearly represents the bicycle entity with a fixed, well-defined schema (id, brand, type, color), and supports efficient indexed queries for the type filtering requirement (FR-04). Native UUID support eliminates the need for application-level id generation logic.
+
+PostgreSQL is open source and requires no commercial licenses. It is widely supported in containerized environments and integrates cleanly with Node.js through the `pg` library.
+
+---
+
+### Problem & Constraints
+
+#### Problem
+
+The microservice requires a persistent, reliable storage solution that supports atomic write operations, efficient filtered queries, and UUID-based primary keys, while remaining simple to operate within a containerized microservice architecture.
+
+#### Context
+
+The Bicycle microservice manages a structured, stable dataset. The bicycle schema is well-defined and unlikely to change frequently.
+
+#### Scope
+
+This decision applies exclusively to the Bicycle microservice database. Each microservice in the system maintains its own independent database following the Database per Service principle.
+
+#### Constraints
+
+- Must support UUID as a native primary key type.
+- Must guarantee transactional consistency for write operations.
+- Must support efficient filtering by the `type` column.
+- Must be deployable as a Docker container within the microservice stack.
+
+#### Assumptions
+
+- Queries are primarily transactional (OLTP) — no analytical or reporting workloads.
+- The bicycle schema is stable and does not require dynamic or flexible fields.
+
+---
+
+### Solution Analysis
+
+#### Solution Architecture
+
+PostgreSQL is deployed as a AWS DB instance within the microservice stack. The `bikes` table is defined with the following schema:
+
+The microservice connects to PostgreSQL using the `pg` library with a connection pool, keeping the data access layer lightweight and explicit.
+
+#### Rationale
+
+PostgreSQL was selected because the bicycle domain is highly structured and relational. The fixed schema (id, brand, type, color) and the constraint on the `type` field map naturally to a relational model with CHECK constraints, providing data integrity at the database level rather than relying solely on application validation.
+
+The choice of `pg` over a full ORM like TypeORM or Prisma is deliberate — for a service with 4 simple query patterns, a lightweight database client is sufficient and avoids the abstraction overhead and learning curve of an ORM, keeping the codebase simple and the queries explicit.
+
+# 6.2. Events Service
+
+# 6.3. Auth Service
+
+# 6.4. Rental Service
+
+# 6.5. Rental Service
