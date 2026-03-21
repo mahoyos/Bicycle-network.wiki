@@ -12,7 +12,7 @@
 
 | FR ID | Title | Description |
 |-------|-------|-------------|
-| FR-01 | Register new bicycle | The system must allow registering a new bicycle with the fields: id, brand, type (Cross / Mountain Bike / Route) and color. |
+| FR-01 | Create new bicycle | The system must allow registering a new bicycle with the fields: id, brand, type (Cross / Mountain Bike / Route) and color. |
 | FR-02 | List bicycles | The system must display a paginated list of all registered bicycles with their attributes: id, brand, type and color. |
 | FR-03 | Get bicycle detail | The system must allow querying the detail of a specific bicycle by its id, returning: id, brand, type and color. |
 | FR-04 | Filter bicycles by type | The system must allow filtering the bicycle list by type (Cross / Mountain Bike / Route). |
@@ -157,8 +157,7 @@ External Maps Service is the external geolocation provider consumed by the syste
 
 ## 5.1 Bicycles
 
-<img width="904" height="1596" alt="SEQ BICYCLE" src="https://github.com/user-attachments/assets/da5f9a09-2520-4130-9a52-9719f905f8ca" />
-
+<img width="904" height="1596" alt="SEQ BICYCLE" src="https://github.com/user-attachments/assets/458ba69a-1646-4c83-b6c8-71f8557d2386" />
 
 ## 5.2 Events
 
