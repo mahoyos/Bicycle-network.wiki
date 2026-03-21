@@ -232,9 +232,11 @@ The client sends a query request. The Rental Service validates the JWT and extra
 
 ---
 
-# 6.1. Bicycle Service
+## 6.1. Microservices technologies ADR's
 
-## 6.1.1. ADR-01: Node.js + Fastify as language and framework
+### 6.1.1. Bicycle Microservice
+
+### ADR-01: Node.js + Fastify as language and framework
 
 ### Architectural Decision
 
@@ -301,7 +303,7 @@ The decision to avoid heavier frameworks like NestJS or Spring Boot is justified
 
 ---
 
-## 6.1.2. ADR-02: PostgreSQL as the database
+### ADR-02: PostgreSQL as the database
 
 ### Architectural Decision
 
@@ -361,10 +363,10 @@ PostgreSQL was selected because the bicycle domain is highly structured and rela
 
 The choice of `pg` over a full ORM like TypeORM or Prisma is deliberate — for a service with 4 simple query patterns, a lightweight database client is sufficient and avoids the abstraction overhead and learning curve of an ORM, keeping the codebase simple and the queries explicit.
 
-# 6.2. Events Service
+### 6.1.2. Events Microservice
 
-# 6.3. Auth Service
+### 6.1.3. Auth Microservice
 
-# 6.4. Rental Service
+### 6.1.4. Rental Microservice
 
-# 6.5. Rental Service
+### 6.1.5. Geolocation Microservice
