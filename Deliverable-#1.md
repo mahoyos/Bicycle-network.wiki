@@ -240,17 +240,17 @@ The client sends a query request. The Rental Service validates the JWT and extra
 
 ### 6.1.1. Bicycle Microservice
 
-#### ADR-01: Node.js + Fastify as language and framework
+#### ADR-01: Python + FastAPI as language and framework
 
 ##### Architectural Decision
 
-It is decided to implement the Bicycle CRUD microservice using Node.js as the runtime environment and Fastify as the framework for building the REST API, covering endpoint exposure, request validation, JWT authentication, and RabbitMQ event publishing.
+It is decided to implement the Bicycle CRUD microservice using Python as the programming language and FastAPI as the framework for building the REST API, covering endpoint exposure, request validation, JWT authentication, and RabbitMQ event publishing.
 
 ---
 
 ##### Impacts and Implications
 
-Fastify provides native JSON schema validation (covering FR-01, FR-05) and achieves up to 76,000 requests/sec — approximately twice Express throughput — providing sufficient margin for the 500ms response time requirement (NFR-04). Node.js maintains technological consistency with other microservices in the system, reducing operational complexity. Both technologies are open source with no commercial licensing cost.
+FastAPI provides native request validation through Pydantic models (covering FR-01, FR-05), automatic type coercion, and clear error messages with no additional dependencies. Its async-first design handles I/O-bound workloads efficiently, achieving response times well within the 500ms requirement (NFR-04). Both Python and FastAPI are open source with no commercial licensing cost.
 
 ---
 
@@ -272,13 +272,12 @@ Applies exclusively to the Bicycle CRUD microservice. Other microservices may ad
 
 - Must integrate with RabbitMQ fanout exchange `bike.events`.
 - Must be deployable as an independent Docker container.
-- Response time: ≤ 500ms for CRUD, ≤ 200ms for listing (NFR-04).
-- All endpoints must require JWT authentication (FR-07).
+- All endpoints must require JWT authentication.
 
 ###### Assumptions
 
 - All operations are I/O bound — no CPU-intensive processing required.
-- Team has basic to intermediate JavaScript/Node.js experience.
+- Team has Python experience.
 - Bicycle data model is stable and well-defined.
 
 ---
@@ -287,11 +286,21 @@ Applies exclusively to the Bicycle CRUD microservice. Other microservices may ad
 
 ###### Solution Architecture
 
-The API is structured in three layers: routes → services → repositories. Request validation is handled natively by Fastify JSON Schemas per route. JWT is enforced via an `onRequest` hook using `@fastify/jwt`, rejecting requests with 401 or 403 before reaching any handler. RabbitMQ publishing is isolated in a `messaging/rabbitmq.js` module using `amqplib`, publishing persistent messages (`delivery_mode: 2`) after successful DB commits. PostgreSQL is accessed via the `pg` library with connection pooling. The service is packaged as `node:20-alpine` and exposes `/health` for container orchestration.
+Request validation is handled natively by Pydantic models — each endpoint declares its input and output schemas as typed Python classes, and FastAPI enforces them automatically before the handler executes.
+
+JWT authentication is implemented as a FastAPI dependency (`Depends`) using the `python-jose` library, injected into every protected route and rejecting requests with 401 or 403 before reaching any business logic.
+
+RabbitMQ publishing is isolated in a `messaging/rabbitmq.py` module using a Python library, publishing persistent messages (`delivery_mode: PERSISTENT`) after successful database commits on creation and deletion operations.
+
+PostgreSQL is accessed via the `asyncpg` library with connection pooling, keeping the data access layer lightweight and fully asynchronous. The service is packaged as a Docker image.
 
 ###### Rationale
 
-Fastify was chosen over Express for its native validation and superior throughput. NestJS and Spring Boot were discarded as their module systems and dependency injection are unnecessary overhead for 4 simple operations. FastAPI was discarded to maintain JavaScript consistency across the team.
+Python with FastAPI was selected because it offers the best balance between simplicity, validation robustness and development speed for a microservice of this complexity level. Pydantic's type-based validation is more expressive and readable than JSON Schema definitions, reducing the risk of validation gaps on fields like `type`.
+
+Django and Flask were discarded — Django introduces unnecessary ORM and admin overhead for a service with 4 simple query patterns, and Flask requires assembling validation, async support and schema enforcement from separate libraries, increasing setup complexity.
+
+Node.js with Fastify was discarded in favor of Python to align with the team's stronger familiarity with Python, reducing onboarding time and the risk of implementation errors within the project timeline.
 
 ---
 
