@@ -354,6 +354,120 @@ PostgreSQL's relational model and CHECK constraints provide data integrity beyon
 
 ### 6.1.2. Events Microservice
 
+## ADR-01: Python + FastAPI as the language and framework of the microservice
+
+### Architectural Decision
+It is decided to implement the Events microservice using Python as the programming language and FastAPI as the framework for building the REST API. This decision applies to the service layer of the microservice, including endpoint exposure for event management (routes, competitions), data validation, and business logic.
+
+### Impacts and Implications
+The adoption of Python with FastAPI enables agile, clear, and highly maintainable development. FastAPI simplifies the creation of REST APIs with a clean structure and provides built-in data validation using strong typing with Pydantic, reducing runtime errors.
+
+Additionally, it provides automatic documentation generation (OpenAPI/Swagger), which facilitates testing, API consumption, and system maintenance.
+
+By using FastAPI across all microservices, technological heterogeneity is eliminated, reducing operational complexity and improving team productivity.
+
+Asynchronous programming is not used, since the microservice does not require intensive concurrency handling.
+
+No commercial licenses are required, as Python and FastAPI are open source.
+
+---
+
+### Problem & Constraints
+
+#### Problem
+The microservice must manage the lifecycle of cycling events, including creation, retrieval, update, and deletion, ensuring simplicity, consistency, and maintainability.
+
+#### Context
+The Events microservice manages information about routes, competitions, and general events. It does not require communication with other microservices or intensive concurrent processing.
+
+#### Scope
+This decision applies only to the Events microservice, while maintaining technological consistency with other system components.
+
+#### Constraints
+- Deployment in Docker containers within EKS (Kubernetes)  
+- Low response time for CRUD operations  
+- Simplicity in implementation and maintenance  
+- No asynchronous communication or messaging  
+
+#### Assumptions
+- Traffic will be low to moderate  
+- Operations are simple (CRUD)  
+- High concurrency is not required  
+- The team has knowledge of Python  
+
+---
+
+### Solution Analysis
+
+#### Solution Architecture
+The microservice exposes a REST API built with FastAPI, structured in layers (routers → services → repositories).
+
+Endpoints are implemented synchronously, prioritizing simplicity and clarity. The service is packaged in a Docker image based on `python:3.11-slim` and deployed in Kubernetes (EKS).
+
+#### Rationale
+FastAPI was selected for its ease of use, code clarity, and built-in support for validation and automatic documentation.
+
+Since the microservice does not require high concurrency or communication with other services, asynchronous features are not necessary, allowing for a simpler and more maintainable implementation.
+
+Standardizing the stack with FastAPI reduces the learning curve and improves team productivity.
+
+---
+
+## ADR-02: Use of PostgreSQL as a relational database for event persistence
+
+### Architectural Decision
+It is decided to use PostgreSQL as the relational database management system for the persistence of the Events microservice. This includes storing structured information such as routes, competitions, dates, and locations.
+
+### Impacts and Implications
+Using PostgreSQL ensures data integrity and consistency through constraints, primary keys, and ACID transactions.
+
+This is especially important for event management, where data must remain structured and consistent. PostgreSQL also provides good performance for queries and supports scaling for moderate workloads.
+
+Using a relational database requires defining a structured schema, which demands initial planning but improves maintainability and clarity.
+
+PostgreSQL is open source and does not require licensing costs.
+
+---
+
+### Problem & Constraints
+
+#### Problem
+The microservice must store and query structured event data efficiently and consistently.
+
+#### Context
+Events have well-defined attributes such as name, type, date, location, and description. Flexibility is not a priority; consistency is.
+
+#### Scope
+This decision applies only to the Events microservice.
+
+#### Constraints
+- Integration via ORM or direct queries  
+- Deployment in Amazon RDS  
+- Low response time for queries  
+- Support for moderate data growth  
+
+#### Assumptions
+- Data is structured  
+- Schema changes are infrequent  
+- Consistency is prioritized over flexibility  
+- Data volume will be manageable  
+
+---
+
+### Solution Analysis
+
+#### Solution Architecture
+The microservice uses PostgreSQL as the main database. Data access is implemented through a repository layer using an ORM such as SQLAlchemy.
+
+Schema migrations are used to manage changes, and indexes are applied to optimize queries.
+
+#### Rationale
+PostgreSQL was selected for its robustness, ACID compliance, and ability to efficiently manage structured data.
+
+Compared to NoSQL databases, it ensures data integrity without added complexity, making it ideal for a CRUD-based microservice.
+
+Its simplicity, performance, and maturity make it a strong choice.
+
 ### 6.1.3. Auth Microservice
 
 ### 6.1.4. Rental Microservice
@@ -427,3 +541,117 @@ Each consumer independently declares its own durable queue and binds it to the e
 **vs. Redis Pub/Sub:** Does not persist messages — a consumer offline when a message is published loses it permanently. RabbitMQ's durable queues guarantee delivery even after consumer outages — Redis rejected.
 
 Fanout exchange is preferred over topic because all consumers receive all events and no routing logic is needed. If selective consumption is required in the future, the exchange type can be changed without modifying the publisher.
+
+---
+
+### 6.2.2 Frontend
+
+---
+
+#### ADR-03: Use of React for frontend development
+
+###### Architectural Decision
+It is decided to use React as the main library for frontend development. This applies to UI construction, API consumption, and component organization.
+
+###### Impacts and Implications
+React enables the development of modern, dynamic, and reusable interfaces through a component-based approach, improving maintainability and scalability.
+
+It has a large ecosystem and community, allowing easy integration with libraries for state management, routing, and API consumption. Its Virtual DOM improves rendering performance.
+
+JavaScript usage ensures alignment with widely adopted web technologies.
+
+React is open source and does not require licensing costs.
+
+---
+
+###### Problem & Constraints
+
+#### Problem
+An interactive UI is required to manage bicycles, cycling events, maps, and reservations efficiently.
+
+####### Context
+The frontend is the main interaction point for users. It must be responsive and capable of consuming backend APIs via API Gateway.
+
+####### Scope
+Applies only to the frontend.
+
+#### Constraints
+- Integration with FastAPI REST APIs  
+- Low loading time  
+- Maintainability and scalability  
+- Browser compatibility  
+
+#### Assumptions
+- The team knows JavaScript  
+- The app is dynamic  
+- Components are reusable  
+- No SSR required  
+
+---
+
+#### Solution Analysis
+
+##### Solution Architecture
+The frontend is developed as a SPA using React, structured in reusable components with separation of concerns.
+
+API consumption is done via fetch or Axios. State is managed using hooks or additional libraries if needed.
+
+##### Rationale
+React was chosen for its flexibility, ease of use, and scalability.
+
+Its ecosystem and popularity ensure long-term support and integration capabilities.
+
+It fits perfectly with microservices architectures consuming APIs via API Gateway.
+
+---
+
+#### ADR-04: Frontend deployment on Amazon S3 as static hosting
+
+##### Architectural Decision
+It is decided to deploy the frontend as a static website on Amazon S3 instead of using a traditional server-based deployment.
+
+#### Impacts and Implications
+Amazon S3 allows hosting static assets (HTML, CSS, JS) with high availability, scalability, and low cost.
+
+This removes the need to manage frontend servers, reducing operational complexity.
+
+However, it does not support server-side rendering (SSR), which is not required.
+
+---
+
+#### Problem & Constraints
+
+##### Problem
+A scalable, efficient, and low-cost deployment strategy is required.
+
+##### Context
+The frontend is a SPA consuming APIs via API Gateway and does not require backend processing.
+
+##### Scope
+Applies only to frontend deployment.
+
+##### Constraints
+- Integration with backend via HTTP and API Gateway  
+- High availability  
+- Low operational cost  
+- Easy CI/CD  
+
+##### Assumptions
+- Fully static frontend  
+- No SSR needed  
+- Traffic may grow  
+- Cost optimization is important  
+
+---
+
+#### Solution Analysis
+
+##### Solution Architecture
+The frontend is built into static files and deployed in an S3 bucket configured for static hosting.
+
+##### Rationale
+Amazon S3 was selected for its simplicity, availability, and low cost.
+
+It removes infrastructure management and fits perfectly with SPA architectures like React.
+
+It enables independent scaling and deployment of frontend and backend.
